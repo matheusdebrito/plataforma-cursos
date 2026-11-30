@@ -20,6 +20,12 @@ export const courseController = {
     });
   }),
 
+  // GET /courses/summary
+  summary: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const summary = await courseService.summary((req as any).user.id);
+    res.json({ success: true, data: { ...summary, continueCourses: summary.continueCourses.map(presentCourse) } });
+  }),
+
   // POST /courses
   create: asyncHandler(async (req: AuthRequest, res: Response) => {
     const thumbnailFile = (req as any).file;

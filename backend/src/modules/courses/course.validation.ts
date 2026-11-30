@@ -49,6 +49,8 @@ export const listCoursesSchema = z.object({
     search: z.string().optional(),
     shared: formBoolean.optional(),
     isPublic: formBoolean.optional(),
+    status: z.enum(['not-started', 'in-progress', 'completed']).optional(),
+    sort: z.enum(['updated', 'added', 'title']).optional(),
   }),
 });
 

@@ -3,7 +3,7 @@ import { coursesService } from '../services/courses';
 import { lessonsService } from '../services/lessons';
 import { progressService } from '../services/progress';
 import { authService } from '../services/auth';
-import type { CourseFormData, LessonFormData } from '../types';
+import type { CourseFormData, LessonFormData, CourseListParams } from '../types';
 
 // Query Keys centralizadas
 export const queryKeys = {
@@ -25,16 +25,16 @@ export const useUser = () =>
   });
 
 // Courses
-export const useCourses = (params?: {
-  page?: number;
-  limit?: number;
-  shared?: boolean;
-  search?: string;
-}) =>
+export const useCourses = (params?: CourseListParams) =>
   useQuery({
     queryKey: [...queryKeys.courses, params],
     queryFn: () => coursesService.list(params),
   });
+
+export const useDashboardSummary = () => useQuery({
+  queryKey: [...queryKeys.courses, 'summary'],
+  queryFn: coursesService.summary,
+});
 
 export const useCourse = (id: string) =>
   useQuery({

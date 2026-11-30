@@ -15,6 +15,10 @@ export class CourseService {
     return courseRepository.findMany(userId, query);
   }
 
+  async summary(userId: string) {
+    return courseRepository.summary(userId);
+  }
+
   // Buscar curso por ID
   async getById(courseId: string, userId: string) {
     const course = await courseRepository.findById(courseId, userId);

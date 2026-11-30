@@ -1,6 +1,8 @@
 // Repository de Courses
 
 import { prisma } from '../../config/database';
+import type { Prisma } from '@prisma/client';
+import { courseStatusFilter, libraryAccess } from './course-status';
 import { getStorageProvider } from '../../config/storage';
 import { env } from '../../config/env';
 import { storageKeyFromUrl } from '../../utils/storage/keys';
@@ -14,22 +16,19 @@ export const courseRepository = {
 
   // Listar cursos (meus + compartilhados)
   async findMany(userId: string, query: CourseListQuery) {
-    const { page = 1, limit = 10, search, shared, isPublic } = query;
+    const { page = 1, limit = 10, search, shared, isPublic, status, sort = 'updated' } = query;
     const skip = (page - 1) * limit;
 
-    const where: any = {
-      OR: [{ ownerId: userId }, { shares: { some: { userId } } }],
-    };
+    const filters: Prisma.CourseWhereInput[] = [libraryAccess(userId)];
+    const where: Prisma.CourseWhereInput = { AND: filters };
 
     if (search) {
-      where.AND = [
-        {
-          OR: [
-            { title: { contains: search, mode: 'insensitive' } },
-            { description: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-      ];
+      filters.push({
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (shared === true) {
@@ -41,6 +40,11 @@ export const courseRepository = {
     if (isPublic !== undefined) {
       where.isPublic = isPublic;
     }
+
+    if (status) filters.push(courseStatusFilter(userId, status));
+    const orderBy: Prisma.CourseOrderByWithRelationInput[] = sort === 'title'
+      ? [{ title: 'asc' }, { id: 'asc' }]
+      : sort === 'added' ? [{ createdAt: 'desc' }, { id: 'asc' }] : [{ updatedAt: 'desc' }, { id: 'asc' }];
 
     const [courses, total] = await Promise.all([
       prisma.course.findMany({
@@ -54,7 +58,7 @@ export const courseRepository = {
             include: { lastLesson: { select: { id: true, title: true, orderIndex: true } } },
           },
         },
-        orderBy: { updatedAt: 'desc' },
+        orderBy,
         skip,
         take: limit,
       }),
@@ -76,6 +80,41 @@ export const courseRepository = {
     });
 
     return { data, total };
+  },
+
+  async summary(userId: string) {
+    const access = libraryAccess(userId);
+    const [totalCourses, totalLessons, completedLessons, inProgressCourses, completedCourses, recent] = await Promise.all([
+      prisma.course.count({ where: access }),
+      prisma.lesson.count({ where: { course: access } }),
+      prisma.lessonProgress.count({ where: { userId, completed: true, lesson: { course: access } } }),
+      prisma.course.count({ where: { AND: [access, courseStatusFilter(userId, 'in-progress')] } }),
+      prisma.course.count({ where: { AND: [access, courseStatusFilter(userId, 'completed')] } }),
+      prisma.courseProgress.findMany({
+        where: {
+          userId, lastLessonId: { not: null },
+          course: { AND: [access, courseStatusFilter(userId, 'in-progress')] },
+        },
+        orderBy: [{ lastWatchedAt: 'desc' }, { id: 'asc' }],
+        take: 3,
+        include: {
+          lastLesson: { select: { id: true, title: true, orderIndex: true } },
+          course: {
+            select: {
+              id: true, title: true, thumbnailUrl: true, updatedAt: true,
+              lessons: { select: { progresses: { where: { userId }, select: { completed: true } } } },
+            },
+          },
+        },
+      }),
+    ]);
+    return {
+      totalCourses, totalLessons, completedLessons, inProgressCourses, completedCourses,
+      continueCourses: recent.map(({ course, lastLesson, lastWatchedAt }) => {
+        const { lessons, ...info } = course;
+        return { ...info, progress: { ...summarizeProgress(lessons), lastLesson, lastWatchedAt } };
+      }),
+    };
   },
 
   // Buscar curso por ID com relações

@@ -31,7 +31,7 @@ export class S3StorageProvider implements StorageProvider {
   constructor(config: S3Config) {
     this.client = new S3Client({
       region: config.region,
-      endpoint: config.endpoint,
+      endpoint: config.endpoint || undefined,
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,

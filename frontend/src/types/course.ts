@@ -90,3 +90,26 @@ export interface PaginatedResponse<T> {
     totalPages: number;
   };
 }
+
+export type CourseStatus = 'not-started' | 'in-progress' | 'completed';
+export interface CourseListParams {
+  page?: number;
+  limit?: number;
+  shared?: boolean;
+  search?: string;
+  status?: CourseStatus;
+  sort?: 'updated' | 'added' | 'title';
+}
+export interface DashboardSummary {
+  totalCourses: number;
+  totalLessons: number;
+  completedLessons: number;
+  inProgressCourses: number;
+  completedCourses: number;
+  continueCourses: Array<{
+    id: string;
+    title: string;
+    thumbnailUrl?: string | null;
+    progress: Pick<CourseProgress, 'completedLessons' | 'totalLessons' | 'progressPercent' | 'lastLesson' | 'lastWatchedAt'>;
+  }>;
+}

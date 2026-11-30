@@ -20,6 +20,7 @@ router.use(authMiddleware as any);
 
 // Listar cursos
 router.get('/', validate(listCoursesSchema), courseController.list);
+router.get('/summary', courseController.summary);
 
 // Criar curso
 router.post('/', uploadRateLimiter, courseUpload, validate(createCourseSchema), courseController.create);

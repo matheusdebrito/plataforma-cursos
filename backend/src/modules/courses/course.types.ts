@@ -61,4 +61,6 @@ export interface CourseListQuery {
   search?: string;
   shared?: boolean;
   isPublic?: boolean;
+  status?: 'not-started' | 'in-progress' | 'completed';
+  sort?: 'updated' | 'added' | 'title';
 }
