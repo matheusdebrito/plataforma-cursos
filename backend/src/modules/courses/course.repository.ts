@@ -209,7 +209,12 @@ export const courseRepository = {
   async update(
     courseId: string,
     userId: string,
-    data: { title?: string; description?: string; isPublic?: boolean; thumbnailUrl?: string | null },
+    data: {
+      title?: string;
+      description?: string;
+      isPublic?: boolean;
+      thumbnailUrl?: string | null;
+    },
     expectedThumbnailUrl: string | null
   ) {
     return prisma.course.update({

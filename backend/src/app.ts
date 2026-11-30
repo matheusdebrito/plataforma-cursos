@@ -7,7 +7,7 @@ import cookieParser from 'cookie-parser';
 import { env, isDevelopment, isProduction } from './config/env';
 import { router } from './routes';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
-import { globalRateLimiter } from './middlewares/rateLimiter';
+import { globalRateLimiter, isPositionRequest, progressRateLimiter } from './middlewares/rateLimiter';
 
 export const createApp = () => {
   const app = express();
@@ -35,6 +35,13 @@ export const createApp = () => {
 
   // Rate limiting global
   app.use(globalRateLimiter);
+  app.use((req, res, next) => {
+    if (isPositionRequest(req)) {
+      progressRateLimiter(req, res, next);
+      return;
+    }
+    next();
+  });
 
   // Body parsing
   app.use(express.json({ limit: '10mb' }));

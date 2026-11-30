@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, afterAll, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
@@ -62,6 +62,8 @@ beforeAll(async () => {
   const { createApp } = await import('../../src/app');
   await new Promise<void>((resolve) => { server = createApp().listen(0, '127.0.0.1', resolve); });
   base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/v1';
+});
+beforeEach(async () => {
   owner = await register();
   viewer = await register();
 });
@@ -169,5 +171,24 @@ describe('Plataforma pessoal - contratos essenciais com PostgreSQL real', () => 
     expect(responses.map((r) => r.status).sort()).toEqual([200, 401]);
     const tokens = await prisma.refreshToken.findMany({ where: { userId: session.id } });
     expect(tokens).toHaveLength(2);
+  });
+  it('limita uploads por conta sem bloquear outra conta no mesmo IP', async () => {
+    for (let i = 0; i < 10; i++) {
+      const invalid = await req('/courses', 'POST', owner, { title: '' });
+      expect(invalid.status).toBe(400);
+    }
+    expect((await req('/courses', 'POST', owner, { title: 'Limitado' })).status).toBe(429);
+    await createCourse(viewer);
+  });
+
+  it('limita chamadas de progresso mesmo antes da autenticação', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      const response = await req('/lessons/' + randomUUID() + '/progress', 'POST', undefined, { watchedSeconds: 1 });
+      statuses.push(response.status);
+    }
+    expect(statuses).toContain(401);
+    expect(statuses[30]).toBe(429);
+    expect(statuses.every((status) => status === 401 || status === 429)).toBe(true);
   });
 });

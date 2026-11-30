@@ -67,9 +67,13 @@ export class LessonService {
       videoStorageType = env.STORAGE_TYPE === 's3' ? 'S3' : 'LOCAL';
     }
 
-    return lessonRepository.create(courseId, userId, { ...data, videoUrl, videoStorageType })
+    return lessonRepository
+      .create(courseId, userId, { ...data, videoUrl, videoStorageType })
       .catch(async (error: unknown) => {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2025', 'P2003'].includes(error.code)) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          ['P2025', 'P2003'].includes(error.code)
+        ) {
           if (videoUrl) await lessonRepository.deleteVideo(videoUrl, videoStorageType);
           throw new AppError('Curso removido ou acesso revogado durante o upload', 409);
         }
@@ -108,15 +112,23 @@ export class LessonService {
       videoStorageType = env.STORAGE_TYPE === 's3' ? 'S3' : 'LOCAL';
     }
 
-    const updated = await lessonRepository.update(lessonId, courseId, userId, {
-      ...data,
-      videoUrl,
-      videoStorageType,
-      ...(videoFile ? { durationSeconds: null } : {}),
-    }, { videoUrl: lesson.videoUrl, videoStorageType: lesson.videoStorageType })
+    const updated = await lessonRepository
+      .update(
+        lessonId,
+        courseId,
+        userId,
+        {
+          ...data,
+          videoUrl,
+          videoStorageType,
+          ...(videoFile ? { durationSeconds: null } : {}),
+        },
+        { videoUrl: lesson.videoUrl, videoStorageType: lesson.videoStorageType }
+      )
       .catch(async (error: unknown) => {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-          if (videoUrl && videoStorageType) await lessonRepository.deleteVideo(videoUrl, videoStorageType);
+          if (videoUrl && videoStorageType)
+            await lessonRepository.deleteVideo(videoUrl, videoStorageType);
           throw new AppError('Aula alterada durante a edição ou acesso revogado', 409);
         }
         throw error;

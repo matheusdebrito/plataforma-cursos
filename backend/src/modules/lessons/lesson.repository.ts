@@ -83,7 +83,9 @@ export const lessonRepository = {
 
   // Deletar aula
   async delete(lessonId: string, courseId: string, userId: string) {
-    return prisma.lesson.delete({ where: { id: lessonId, courseId, course: courseEditAccess(userId) } });
+    return prisma.lesson.delete({
+      where: { id: lessonId, courseId, course: courseEditAccess(userId) },
+    });
   },
 
   // Reordenar aulas (transação)

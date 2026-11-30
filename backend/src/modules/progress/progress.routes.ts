@@ -5,7 +5,6 @@ import { progressController } from './progress.controller';
 import { authMiddleware } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validation';
 import { updateProgressSchema, completeLessonSchema } from './progress.validation';
-import { progressRateLimiter } from '../../middlewares/rateLimiter';
 
 const router = Router();
 
@@ -18,7 +17,6 @@ router.get('/courses/:courseId/progress', progressController.getCourseProgress);
 // Progresso da aula (posição do vídeo) - com rate limit mais permissivo
 router.post(
   '/lessons/:lessonId/progress',
-  progressRateLimiter,
   validate(updateProgressSchema),
   progressController.updateVideoPosition
 );
