@@ -125,8 +125,8 @@ export class LessonService {
     }
 
     const deleted = await lessonRepository.delete(lessonId);
-    if (lesson.videoUrl)
-      await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
+    if (deleted.videoUrl)
+      await lessonRepository.deleteVideo(deleted.videoUrl, deleted.videoStorageType);
     return deleted;
   }
 

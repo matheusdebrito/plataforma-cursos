@@ -87,6 +87,8 @@ describe('Plataforma pessoal - contratos essenciais com PostgreSQL real', () => 
     expect(range.status).toBe(206);
     expect(range.headers.get('content-range')).toBe('bytes 0-3/16');
     expect((await range.arrayBuffer()).byteLength).toBe(4);
+    const invalidRange = await req(mediaPath, 'GET', owner, undefined, { Range: 'bytes=32-40' });
+    expect(invalidRange.status).toBe(416);
     expect((await req('/courses/' + course + '/share', 'POST', owner, { userId: viewer.id, permission: 'VIEW' })).status).toBe(200);
     expect((await req(mediaPath, 'GET', viewer)).status).toBe(200);
     expect((await req('/courses/' + course + '/lessons/' + lesson.id, 'DELETE', viewer)).status).toBe(403);
@@ -114,6 +116,32 @@ describe('Plataforma pessoal - contratos essenciais com PostgreSQL real', () => 
     expect((await req('/courses/' + course + '/lessons/' + second.id, 'DELETE', owner)).status).toBe(200);
     const final = await req('/courses/' + course + '/progress', 'GET', owner);
     expect((await final.json()).data).toMatchObject({ totalLessons: 1, completedLessons: 1, progressPercent: 100 });
+  });
+
+  it('recusa conteúdo incompatível e preserva o vídeo existente', async () => {
+    const course = await createCourse(owner);
+    const lesson = await createLesson(owner, course);
+    const form = new FormData();
+    form.append('video', new Blob(['not a video'], { type: 'video/mp4' }), 'invalid.mp4');
+    const response = await req('/courses/' + course + '/lessons/' + lesson.id, 'PUT', owner, form);
+    expect(response.status).toBe(415);
+    const unchanged = await req('/courses/' + course + '/lessons/' + lesson.id, 'GET', owner);
+    expect((await unchanged.json()).data.videoUrl).toBe(lesson.videoUrl);
+    expect((await req(lesson.videoUrl.replace(/^\/api\/v1/, ''), 'GET', owner)).status).toBe(200);
+  });
+
+  it('não apaga mídia que outra aula ainda referencia', async () => {
+    const course = await createCourse(owner);
+    const first = await createLesson(owner, course);
+    const row = await prisma.lesson.findUniqueOrThrow({ where: { id: first.id } });
+    const second = await prisma.lesson.create({ data: {
+      courseId: course, title: 'Referência legada', orderIndex: 1,
+      videoUrl: row.videoUrl, videoStorageType: row.videoStorageType,
+    } });
+    expect((await req('/courses/' + course + '/lessons/' + first.id, 'DELETE', owner)).status).toBe(200);
+    const response = await req('/media/lessons/' + second.id, 'GET', owner);
+    expect(response.status).toBe(200);
+    expect((await response.arrayBuffer()).byteLength).toBe(16);
   });
 
   it('consome um refresh token uma única vez mesmo com requisições simultâneas', async () => {

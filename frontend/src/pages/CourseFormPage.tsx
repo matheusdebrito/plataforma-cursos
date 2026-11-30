@@ -17,7 +17,7 @@ export const CourseFormPage = () => {
         </p>
       </div>
       <div className="rounded-2xl border border-border bg-bg-secondary p-5 shadow-sm sm:p-7">
-        <CourseForm />
+        <CourseForm key={id ?? 'new'} />
       </div>
     </div>
   );

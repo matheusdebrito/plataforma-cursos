@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2, X, Camera } from 'lucide-react';
 import { useCourse, useCreateCourse, useUpdateCourse } from '../../hooks/useApi';
@@ -10,7 +10,8 @@ export const CourseForm = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const isEditing = !!id;
-  const { data: course, isLoading: isLoadingCourse } = useCourse(id ?? '');
+  const { data: course, isLoading: isLoadingCourse, isError: courseError } = useCourse(id ?? '');
+  const initialized = useRef(false);
   const createCourse = useCreateCourse();
   const updateCourse = useUpdateCourse();
 
@@ -28,7 +29,8 @@ export const CourseForm = () => {
 
   // Carrega dados do curso se estiver editando
   useEffect(() => {
-    if (course) {
+    if (course && !initialized.current) {
+      initialized.current = true;
       setFormData({
         title: course.title,
         description: course.description ?? '',
@@ -91,14 +93,14 @@ export const CourseForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (isLoading || !validateForm()) return;
 
     setIsLoading(true);
     try {
       const payload: CourseFormData = {
         title: formData.title.trim(),
         description: formData.description.trim(),
-        isPublic: formData.isPublic,
+        ...(!isEditing || course?.isOwner ? { isPublic: formData.isPublic } : {}),
         ...(thumbnail ? { thumbnail } : {}),
         ...(removeExistingThumbnail ? { removeThumbnail: true } : {}),
       };
@@ -135,6 +137,10 @@ export const CourseForm = () => {
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  if (isEditing && (courseError || !course || (!course.isOwner && course.permission !== 'EDIT'))) {
+    return <p role="alert" className="text-error">Não foi possível abrir o curso para edição.</p>;
   }
 
   return (
@@ -238,6 +244,7 @@ export const CourseForm = () => {
           name="isPublic"
           id="isPublic"
           checked={formData.isPublic}
+          disabled={isEditing && !course?.isOwner}
           onChange={handleChange}
           className="h-5 w-5 rounded border-border text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-primary"
         />

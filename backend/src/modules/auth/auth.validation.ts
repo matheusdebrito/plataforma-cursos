@@ -7,7 +7,7 @@ import { validatePasswordStrength } from '../../utils/helpers';
 export const loginSchema = z.object({
   body: z.object({
     login: z.string().min(1, 'Login é obrigatório').max(100),
-    password: z.string().min(1, 'Senha é obrigatória'),
+    password: z.string().min(1, 'Senha é obrigatória').max(128),
   }),
 });
 
@@ -49,7 +49,7 @@ export const refreshSchema = z.object({
 export const changePasswordSchema = z.object({
   body: z
     .object({
-      currentPassword: z.string().min(1, 'Senha atual é obrigatória'),
+      currentPassword: z.string().min(1, 'Senha atual é obrigatória').max(128),
       newPassword: z
         .string()
         .min(8, 'Nova senha deve ter no mínimo 8 caracteres')

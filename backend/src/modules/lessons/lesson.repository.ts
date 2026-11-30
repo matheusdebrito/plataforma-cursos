@@ -90,14 +90,16 @@ export const lessonRepository = {
 
   async deleteVideo(videoUrl: string | null, videoStorageType: 'LOCAL' | 'S3') {
     if (!videoUrl) return;
-    const local = videoStorageType === 'LOCAL';
-    const storage = getStorageProvider(local ? 'local' : 's3');
-    const key = storageKeyFromUrl(videoUrl, storage.getUrl(''), 'videos', local);
-    if (!key) {
-      console.warn('Vídeo antigo não reconhecido para limpeza');
-      return;
-    }
     try {
+      // Nunca apagar arquivo ainda referenciado, inclusive por aulas legadas.
+      if (await prisma.lesson.count({ where: { videoUrl, videoStorageType } })) return;
+      const local = videoStorageType === 'LOCAL';
+      const storage = getStorageProvider(local ? 'local' : 's3');
+      const key = storageKeyFromUrl(videoUrl, storage.getUrl(''), 'videos', local);
+      if (!key) {
+        console.warn('Vídeo antigo não reconhecido para limpeza');
+        return;
+      }
       await storage.delete(key);
     } catch {
       console.warn('Falha ao remover vídeo antigo; limpeza pendente');

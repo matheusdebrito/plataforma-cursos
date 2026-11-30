@@ -9,6 +9,7 @@ export function summarizeProgress(
   return {
     totalLessons,
     completedLessons,
-    progressPercent: totalLessons === 0 ? 0 : Math.round((completedLessons / totalLessons) * 100),
+    progressPercent:
+      totalLessons === 0 ? 0 : completedLessons === totalLessons ? 100 : Math.min(99, Math.round((completedLessons / totalLessons) * 100)),
   };
 }

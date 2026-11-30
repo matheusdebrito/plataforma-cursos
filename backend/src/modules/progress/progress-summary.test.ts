@@ -21,6 +21,9 @@ describe('Progresso derivado das aulas', () => {
     expect(summarizeProgress([completed, unfinished, newLesson]).progressPercent).toBe(33);
     expect(summarizeProgress([completed]).progressPercent).toBe(100);
   });
+  it('não arredonda um curso incompleto para 100%', () => {
+    expect(summarizeProgress([...Array(199).fill(completed), unfinished]).progressPercent).toBe(99);
+  });
   it('não considera uma posição parcial como conclusão', () => {
     expect(summarizeProgress([unfinished, newLesson]).completedLessons).toBe(0);
   });

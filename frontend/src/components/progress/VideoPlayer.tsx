@@ -82,7 +82,7 @@ export function VideoPlayer({
     const el = video.current;
     if (!el || restored.current || !Number.isFinite(el.duration)) return;
     restored.current = true;
-    let seconds = initialProgress?.watchedSeconds ?? 0;
+    let seconds = latest.current ?? initialProgress?.watchedSeconds ?? 0;
     try {
       const stored = JSON.parse(localStorage.getItem(key) || 'null') as LocalPosition | null;
       const serverAt = initialProgress ? Date.parse(initialProgress.updatedAt) : 0;

@@ -4,7 +4,6 @@ import { prisma } from '../../config/database';
 import type { Prisma } from '@prisma/client';
 import { courseStatusFilter, libraryAccess } from './course-status';
 import { getStorageProvider } from '../../config/storage';
-import { env } from '../../config/env';
 import { storageKeyFromUrl } from '../../utils/storage/keys';
 import type { CourseListQuery, CourseWithRelations } from './course.types';
 import { summarizeProgress } from '../progress/progress-summary';
@@ -269,18 +268,16 @@ export const courseRepository = {
   // Cleanup após commit; falhas não apagam referências válidas.
   async deleteThumbnail(thumbnailUrl: string | null) {
     if (!thumbnailUrl) return;
-    const storage = getStorageProvider();
-    const key = storageKeyFromUrl(
-      thumbnailUrl,
-      storage.getUrl(''),
-      'thumbnails',
-      env.STORAGE_TYPE === 'local'
-    );
-    if (!key) {
-      console.warn('Capa antiga não reconhecida para limpeza');
-      return;
-    }
     try {
+      if (await prisma.course.count({ where: { thumbnailUrl } })) return;
+      const local = getStorageProvider('local');
+      const localKey = storageKeyFromUrl(thumbnailUrl, local.getUrl(''), 'thumbnails', true);
+      const storage = localKey ? local : getStorageProvider('s3');
+      const key = localKey ?? storageKeyFromUrl(thumbnailUrl, storage.getUrl(''), 'thumbnails', false);
+      if (!key) {
+        console.warn('Capa antiga não reconhecida para limpeza');
+        return;
+      }
       await storage.delete(key);
     } catch {
       console.warn('Falha ao remover capa antiga; limpeza pendente');

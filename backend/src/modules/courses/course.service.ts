@@ -75,6 +75,8 @@ export class CourseService {
     ) {
       throw new AppError('Apenas o dono pode alterar a visibilidade', 403);
     }
+    // Um editor nunca deve reenviar a visibilidade antiga durante uma edição concorrente.
+    if (!oldCourse.isOwner) delete courseData.isPublic;
     let thumbnailUrl: string | null | undefined;
     if (thumbnailFile) {
       const key = `thumbnails/${courseId}/${crypto.randomUUID()}${mediaExtensions[thumbnailFile.mimetype]}`;
