@@ -34,7 +34,7 @@ export interface CourseWithRelations extends Course {
     completedLessons: number;
     totalLessons: number;
     lastLesson: { id: string; title: string; orderIndex: number } | null;
-    lastWatchedAt: Date;
+    lastWatchedAt: Date | null;
   };
 }
 

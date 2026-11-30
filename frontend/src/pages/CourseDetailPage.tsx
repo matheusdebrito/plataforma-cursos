@@ -218,9 +218,7 @@ export const CourseDetailPage = () => {
                 key={lesson.id}
                 lesson={lesson}
                 index={index}
-                progress={(course as any).lessonsProgress?.find(
-                  (p: any) => p.lessonId === lesson.id
-                )}
+                progress={lesson.progress}
                 isCurrent={progress?.lastLesson?.id === lesson.id}
                 onClick={() => handleLessonClick(lesson.id)}
               />

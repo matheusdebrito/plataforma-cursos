@@ -56,7 +56,7 @@ export interface CourseProgress {
     title: string;
     orderIndex: number;
   } | null;
-  lastWatchedAt: string;
+  lastWatchedAt: string | null;
   lessonsProgress: LessonProgress[];
 }
 

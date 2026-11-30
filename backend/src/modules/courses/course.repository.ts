@@ -3,6 +3,7 @@
 import { prisma } from '../../config/database';
 import { getStorageProvider } from '../../config/storage';
 import type { CourseListQuery, CourseWithRelations } from './course.types';
+import { summarizeProgress } from '../progress/progress-summary';
 
 export const courseRepository = {
   async userExists(userId: string): Promise<boolean> {
@@ -44,7 +45,7 @@ export const courseRepository = {
         where,
         include: {
           owner: { select: { id: true, login: true, name: true, avatarUrl: true } },
-          _count: { select: { lessons: true } },
+          lessons: { select: { progresses: { where: { userId }, select: { completed: true } } } },
           shares: { where: { userId }, select: { permission: true } },
           progresses: {
             where: { userId },
@@ -60,14 +61,15 @@ export const courseRepository = {
 
     // Adicionar metadados de permissão
     const data = courses.map((course) => {
-      const { shares, progresses, _count, ...courseData } = course;
+      const { shares, progresses, lessons, ...courseData } = course;
+      const stored = progresses[0];
       return {
         ...courseData,
         isOwner: course.ownerId === userId,
         permission:
           course.ownerId === userId ? ('OWNER' as const) : shares[0]?.permission || 'VIEW',
-        lessonsCount: _count.lessons,
-        progress: progresses[0] ?? undefined,
+        lessonsCount: lessons.length,
+        progress: stored ? { ...stored, ...summarizeProgress(lessons), lastWatchedAt: stored.lastLesson ? stored.lastWatchedAt : null } : undefined,
       };
     });
 
@@ -111,7 +113,7 @@ export const courseRepository = {
       isOwner,
       permission,
       lessonsCount: lessons.length,
-      progress: progresses[0] ?? undefined,
+      progress: progresses[0] ? { ...progresses[0], ...summarizeProgress(lessons), lastWatchedAt: progresses[0].lastLesson ? progresses[0].lastWatchedAt : null } : undefined,
       shares: isOwner ? shares : undefined,
     };
   },

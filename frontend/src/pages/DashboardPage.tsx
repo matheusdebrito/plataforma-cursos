@@ -20,14 +20,13 @@ export const DashboardPage = () => {
     .filter(
       (course) =>
         course.progress &&
-        course.progress.progressPercent > 0 &&
         course.progress.progressPercent < 100 &&
         course.progress.lastLesson
     )
     .sort(
       (a, b) =>
-        new Date(b.progress!.lastWatchedAt).getTime() -
-        new Date(a.progress!.lastWatchedAt).getTime()
+        new Date(b.progress!.lastWatchedAt ?? 0).getTime() -
+        new Date(a.progress!.lastWatchedAt ?? 0).getTime()
     )
     .slice(0, 3);
 
@@ -310,7 +309,7 @@ const ContinueCard = ({ course }: { course: Course }) => {
         </p>
         <p className="mt-1 truncate text-xs text-text-muted">{progress.lastLesson!.title}</p>
         <p className="mt-2 text-xs text-text-muted">
-          {Math.round(progress.progressPercent)}% · {formatRelativeTime(progress.lastWatchedAt)}
+          {Math.round(progress.progressPercent)}% · {progress.lastWatchedAt ? formatRelativeTime(progress.lastWatchedAt) : 'Posição salva'}
         </p>
       </div>
     </Link>
