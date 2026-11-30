@@ -1,0 +1,83 @@
+/* Dark Theme Override */
+.dark {
+  /* === Cores Base === */
+  --color-bg-primary: #111827;
+  --color-bg-secondary: #1f2937;
+  --color-bg-tertiary: #374151;
+  --color-bg-inverse: #f9fafb;
+
+  --color-text-primary: #f9fafb;
+  --color-text-secondary: #d1d5db;
+  --color-text-muted: #9ca3af;
+  --color-text-inverse: #111827;
+
+  --color-border: #374151;
+  --color-border-focus: #60a5fa;
+  --color-border-error: #f87171;
+
+  /* === Accent === */
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-accent-light: #1e3a5f;
+  --color-accent-text: #dbeafe;
+
+  /* === Semantic === */
+  --color-success: #34d399;
+  --color-success-light: #064e3b;
+  --color-success-text: #a7f3d0;
+
+  --color-warning: #fbbf24;
+  --color-warning-light: #78350f;
+  --color-warning-text: #fde68a;
+
+  --color-error: #f87171;
+  --color-error-light: #7f1d1d;
+  --color-error-text: #fecaca;
+
+  /* === Sombras (mais sutis no dark) === */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3);
+}
+
+/* Transição suave ao trocar tema */
+* {
+  transition:
+    background-color var(--transition-normal),
+    border-color var(--transition-normal),
+    color var(--transition-normal),
+    fill var(--transition-normal),
+    stroke var(--transition-normal);
+}
+
+/* Scrollbar personalizada */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Focus visible para acessibilidade */
+:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Seleção de texto */
+::selection {
+  background-color: var(--color-accent-light);
+  color: var(--color-accent-text);
+}

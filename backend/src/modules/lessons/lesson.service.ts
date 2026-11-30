@@ -1,0 +1,158 @@
+// Service de Lessons
+
+import { lessonRepository } from './lesson.repository';
+import { courseRepository } from '../courses/course.repository';
+import { getStorageProvider } from '../../config/storage';
+import { AppError, sanitizeFileName } from '../../utils/helpers';
+import type { CreateLessonDTO, UpdateLessonDTO, ReorderLessonsDTO } from './lesson.types';
+
+export class LessonService {
+  private storage = getStorageProvider();
+
+  // Listar aulas
+  async list(courseId: string, userId: string) {
+    // Verifica acesso ao curso
+    const hasAccess =
+      (await courseRepository.canEdit(courseId, userId)) ||
+      (await this.canViewCourse(courseId, userId));
+    if (!hasAccess) {
+      throw new AppError('Sem acesso a este curso', 403);
+    }
+
+    return lessonRepository.findByCourse(courseId);
+  }
+
+  // Buscar aula por ID
+  async getById(courseId: string, lessonId: string, userId: string) {
+    const lesson = await lessonRepository.findByIdWithProgress(lessonId, userId);
+    if (!lesson || lesson.courseId !== courseId) {
+      throw new AppError('Aula não encontrada', 404);
+    }
+
+    const hasAccess = await this.canViewCourse(lesson.courseId, userId);
+    if (!hasAccess) {
+      throw new AppError('Sem acesso a esta aula', 403);
+    }
+
+    return lesson;
+  }
+
+  // Criar aula
+  async create(
+    courseId: string,
+    userId: string,
+    data: CreateLessonDTO,
+    videoFile?: Express.Multer.File
+  ) {
+    const canEdit = await courseRepository.canEdit(courseId, userId);
+    if (!canEdit) {
+      throw new AppError('Sem permissão para criar aulas neste curso', 403);
+    }
+
+    let videoUrl: string | undefined;
+    let videoStorageType: 'LOCAL' | 'S3' = 'LOCAL';
+
+    if (!videoFile) {
+      throw new AppError('O vídeo da aula é obrigatório', 400);
+    }
+
+    if (videoFile) {
+      const key =
+        this.storage.constructor.name === 'S3StorageProvider'
+          ? `videos/${courseId}/${crypto.randomUUID()}-${sanitizeFileName(videoFile.originalname)}`
+          : `videos/${courseId}/${crypto.randomUUID()}-${sanitizeFileName(videoFile.originalname)}`;
+      videoUrl = await this.storage.save(videoFile.buffer, key, {
+        contentType: videoFile.mimetype,
+      });
+      videoStorageType = process.env['STORAGE_TYPE'] === 's3' ? 'S3' : 'LOCAL';
+    }
+
+    return lessonRepository.create(courseId, { ...data, videoUrl, videoStorageType });
+  }
+
+  // Atualizar aula
+  async update(
+    courseId: string,
+    lessonId: string,
+    userId: string,
+    data: UpdateLessonDTO,
+    videoFile?: Express.Multer.File
+  ) {
+    const lesson = await lessonRepository.findById(lessonId);
+    if (!lesson || lesson.courseId !== courseId) {
+      throw new AppError('Aula não encontrada', 404);
+    }
+
+    const canEdit = await courseRepository.canEdit(lesson.courseId, userId);
+    if (!canEdit) {
+      throw new AppError('Sem permissão para editar esta aula', 403);
+    }
+
+    let videoUrl: string | undefined;
+    let videoStorageType: 'LOCAL' | 'S3' | undefined;
+
+    if (videoFile) {
+      // Deleta vídeo antigo
+      if (lesson.videoUrl) {
+        await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
+      }
+
+      const key = `videos/${lesson.courseId}/${crypto.randomUUID()}-${sanitizeFileName(videoFile.originalname)}`;
+      videoUrl = await this.storage.save(videoFile.buffer, key, {
+        contentType: videoFile.mimetype,
+      });
+      videoStorageType = process.env['STORAGE_TYPE'] === 's3' ? 'S3' : 'LOCAL';
+    }
+
+    return lessonRepository.update(lessonId, { ...data, videoUrl, videoStorageType });
+  }
+
+  // Deletar aula
+  async delete(courseId: string, lessonId: string, userId: string) {
+    const lesson = await lessonRepository.findById(lessonId);
+    if (!lesson || lesson.courseId !== courseId) {
+      throw new AppError('Aula não encontrada', 404);
+    }
+
+    const canEdit = await courseRepository.canEdit(lesson.courseId, userId);
+    if (!canEdit) {
+      throw new AppError('Sem permissão para deletar esta aula', 403);
+    }
+
+    // Deleta vídeo
+    if (lesson.videoUrl) {
+      await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
+    }
+
+    return lessonRepository.delete(lessonId);
+  }
+
+  // Reordenar aulas
+  async reorder(courseId: string, userId: string, data: ReorderLessonsDTO) {
+    const canEdit = await courseRepository.canEdit(courseId, userId);
+    if (!canEdit) {
+      throw new AppError('Sem permissão para reordenar aulas', 403);
+    }
+
+    // Verifica se todas as aulas pertencem ao curso
+    const lessonIds = data.lessons.map((l) => l.id);
+    const lessons = await lessonRepository.findByCourse(courseId);
+    const lessonIdsInCourse = new Set(lessons.map((l) => l.id));
+
+    for (const id of lessonIds) {
+      if (!lessonIdsInCourse.has(id)) {
+        throw new AppError(`Aula ${id} não pertence a este curso`, 400);
+      }
+    }
+
+    return lessonRepository.reorder(courseId, data.lessons);
+  }
+
+  // Verificar se pode visualizar curso
+  private async canViewCourse(courseId: string, userId: string): Promise<boolean> {
+    const course = await courseRepository.findById(courseId, userId);
+    return !!course;
+  }
+}
+
+export const lessonService = new LessonService();

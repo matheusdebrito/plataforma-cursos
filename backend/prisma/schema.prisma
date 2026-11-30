@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  login         String    @unique @db.VarChar(100)
+  passwordHash  String    @db.VarChar(255)
+  name          String?   @db.VarChar(150)
+  avatarUrl     String?   @db.VarChar(500)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  ownedCourses  Course[]        @relation("CourseOwner")
+  sharedCourses CourseShare[]   @relation("CourseShares")
+  refreshTokens RefreshToken[]
+  lessonProgress LessonProgress[]
+  courseProgress CourseProgress[]
+
+  @@index([login])
+  @@map("users")
+}
+
+model Course {
+  id           String    @id @default(uuid())
+  title        String    @db.VarChar(200)
+  description  String?   @db.Text
+  thumbnailUrl String?   @db.VarChar(500)
+  ownerId      String
+  isPublic     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  owner        User      @relation("CourseOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  lessons      Lesson[]
+  shares       CourseShare[]
+  progresses   CourseProgress[]
+
+  @@index([ownerId])
+  @@index([isPublic])
+  @@map("courses")
+}
+
+model CourseShare {
+  courseId   String
+  userId     String
+  permission Permission @default(VIEW)
+  sharedAt   DateTime   @default(now())
+
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user       User       @relation("CourseShares", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, userId])
+  @@index([userId])
+  @@map("course_shares")
+}
+
+model Lesson {
+  id                 String       @id @default(uuid())
+  courseId           String
+  title              String       @db.VarChar(200)
+  description        String?      @db.Text
+  videoUrl           String       @db.VarChar(500)
+  videoStorageType   StorageType  @default(LOCAL)
+  durationSeconds    Int?
+  orderIndex         Int
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  course             Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progresses         LessonProgress[]
+  lastLessonProgress CourseProgress[] @relation("LastLessonProgress")
+
+  @@index([courseId])
+  @@index([courseId, orderIndex])
+  @@map("lessons")
+}
+
+model LessonProgress {
+  id             String   @id @default(uuid())
+  userId         String
+  lessonId       String
+  completed      Boolean  @default(false)
+  watchedSeconds Int      @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson         Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@index([userId, completed])
+  @@index([lessonId, completed])
+  @@map("lesson_progress")
+}
+
+model CourseProgress {
+  id              String   @id @default(uuid())
+  userId          String
+  courseId        String
+  lastLessonId    String?
+  completedLessons Int     @default(0)
+  totalLessons    Int      @default(0)
+  progressPercent Float    @default(0)
+  lastWatchedAt   DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course          Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lastLesson      Lesson?  @relation("LastLessonProgress", fields: [lastLessonId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([userId, progressPercent])
+  @@index([lastWatchedAt])
+  @@map("course_progress")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique @db.VarChar(500)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@map("refresh_tokens")
+}
+
+enum Permission {
+  VIEW
+  EDIT
+}
+
+enum StorageType {
+  LOCAL
+  S3
+}
