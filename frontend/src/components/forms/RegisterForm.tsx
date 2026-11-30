@@ -92,12 +92,13 @@ export const RegisterForm = () => {
         name: formData.name,
         login: formData.login,
         password: formData.password,
+        confirmPassword: formData.confirmPassword,
       });
     } catch (err: any) {
       if (err.response?.data?.details) {
         const fieldErrors: Record<string, string> = {};
         err.response.data.details.forEach((detail: any) => {
-          fieldErrors[detail.field] = detail.message;
+          fieldErrors[detail.field.replace(/^body\./, '')] = detail.message;
         });
         setErrors(fieldErrors);
       } else {

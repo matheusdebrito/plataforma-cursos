@@ -1,70 +1,96 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 
-// Instância axios com interceptors
-export const api = axios.create({
+const options = {
   baseURL: import.meta.env.VITE_API_URL,
   headers: { 'Content-Type': 'application/json' },
-  withCredentials: true, // Importante para cookies httpOnly (refresh token)
-});
+  withCredentials: true,
+};
 
-// Request interceptor - injeta access token
-api.interceptors.request.use((config) => {
+export const api = axios.create(options);
+// Não instalar o interceptor de 401 neste cliente.
+const refreshClient = axios.create({ ...options, timeout: 15000 });
+export const SESSION_EVENT = 'cursos:session';
+let sessionVersion = 0;
+let refreshInFlight: Promise<string> | undefined;
+
+function writeToken(token: string | null) {
+  if (token) localStorage.setItem('accessToken', token);
+  else localStorage.removeItem('accessToken');
+  window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+// Login, cadastro e logout são fronteiras de sessão.
+export function replaceSession(token: string | null) {
+  sessionVersion += 1;
+  refreshInFlight = undefined;
+  writeToken(token);
+}
+
+export function refreshAccessToken(): Promise<string> {
+  if (refreshInFlight) return refreshInFlight;
+  const version = sessionVersion;
+  const previousToken = localStorage.getItem('accessToken');
+  const promise = refreshClient
+    .post<{ success: boolean; data: { accessToken: string } }>('/auth/refresh')
+    .then(({ data }) => {
+      if (version !== sessionVersion || localStorage.getItem('accessToken') !== previousToken) {
+        throw new Error('Sessão alterada durante a renovação');
+      }
+      const token = data.data?.accessToken;
+      if (!data.success || !token) throw new Error('Resposta de renovação inválida');
+      writeToken(token);
+      return token;
+    })
+    .catch((error: unknown) => {
+      if (version === sessionVersion && localStorage.getItem('accessToken') === previousToken) {
+        // Não apagar sessão por falha de rede/servidor transitória.
+        if (axios.isAxiosError(error) && error.response?.status === 401) replaceSession(null);
+      }
+      throw error;
+    })
+    .finally(() => {
+      if (refreshInFlight === promise) refreshInFlight = undefined;
+    });
+  refreshInFlight = promise;
+  return promise;
+}
+
+type SessionRequest = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+  _sessionVersion?: number;
+  _sentToken?: string | null;
+};
+
+const noRefresh = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/auth/password']);
+api.interceptors.request.use((config: SessionRequest) => {
+  config._sessionVersion = sessionVersion;
   const token = localStorage.getItem('accessToken');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  config._sentToken = token;
+  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  else config.headers.delete('Authorization');
   return config;
 });
 
-// Response interceptor - handle 401 + refresh
-let isRefreshing = false;
-type PendingRequest = {
-  resolve: (token: string | null) => void;
-  reject: (reason?: unknown) => void;
-};
-let failedQueue: PendingRequest[] = [];
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => (error ? prom.reject(error) : prom.resolve(token)));
-  failedQueue = [];
-};
-
 api.interceptors.response.use(
-  (res) => res,
-  async (error) => {
-    const originalRequest = error.config;
+  (response) => {
+    const request = response.config as SessionRequest;
+    if (request._sessionVersion !== sessionVersion) throw new Error('Sessão alterada');
+    return response;
+  },
+  async (error: unknown) => {
+    if (!axios.isAxiosError(error)) throw error;
+    const request = error.config as SessionRequest | undefined;
+    if (!request || request._sessionVersion !== sessionVersion ||
+        error.response?.status !== 401 || request._retry ||
+        noRefresh.has(request.url ?? '') || !request._sentToken) throw error;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return api(originalRequest);
-        });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const { data } = await api.get('/auth/refresh');
-        const { accessToken } = data.data;
-        localStorage.setItem('accessToken', accessToken);
-        api.defaults.headers.Authorization = `Bearer ${accessToken}`;
-        processQueue(null, accessToken);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        // Redireciona para login
-        if (window.location.pathname !== '/login') {
-          localStorage.removeItem('accessToken');
-          window.location.href = '/login';
-        }
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
-    }
-
-    return Promise.reject(error);
+    request._retry = true;
+    const version = sessionVersion;
+    const current = localStorage.getItem('accessToken');
+    if (!current) throw error;
+    // Outra requisição pode ter concluído a renovação enquanto esta estava em voo.
+    if (current === request._sentToken) await refreshAccessToken();
+    if (version !== sessionVersion) throw new Error('Sessão alterada');
+    return api(request);
   }
 );

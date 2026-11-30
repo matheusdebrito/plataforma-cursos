@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, refreshAccessToken } from './api';
 import type { SafeUser } from '../types/user';
 
 interface AuthResponse {
@@ -17,7 +17,7 @@ export const authService = {
   },
 
   // POST /auth/register
-  register: async (data: { login: string; password: string; name?: string }) => {
+  register: async (data: { login: string; password: string; confirmPassword: string; name?: string }) => {
     const { data: response } = await api.post<{ success: boolean; data: AuthResponse }>(
       '/auth/register',
       data
@@ -25,13 +25,8 @@ export const authService = {
     return response.data;
   },
 
-  // GET /auth/refresh
-  refreshToken: async () => {
-    const { data } = await api.get<{ success: boolean; data: { accessToken: string } }>(
-      '/auth/refresh'
-    );
-    return data.data;
-  },
+  // POST /auth/refresh (cliente dedicado; sem interceptor recursivo)
+  refreshToken: async () => ({ accessToken: await refreshAccessToken() }),
 
   // GET /auth/me
   getMe: async () => {
@@ -55,7 +50,7 @@ export const authService = {
 
   // PUT /auth/profile
   updateProfile: async (data: { name?: string; avatarUrl?: string }) => {
-    const { data: user } = await api.put<SafeUser>('/auth/profile', data);
-    return user;
+    const response = await api.put<{ success: boolean; data: SafeUser }>('/auth/profile', data);
+    return response.data.data;
   },
 };

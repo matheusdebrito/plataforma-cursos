@@ -26,9 +26,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <ThemeProvider>
           <AuthProvider>
-            <App />
             <ToastProvider>
-              <div />
+              <App />
             </ToastProvider>
           </AuthProvider>
         </ThemeProvider>

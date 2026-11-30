@@ -6,27 +6,33 @@ import { Button, Input } from '../ui';
 
 
 export const LoginForm = () => {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     login: '',
     password: '',
-    remember: false,
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: value,
     }));
     if (error) setError('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setError('');
+    if (!formData.login.trim() || !formData.password) {
+      setError('Informe seu login e senha.');
+      return;
+    }
+    setIsLoading(true);
 
     try {
       await login({
@@ -35,6 +41,8 @@ export const LoginForm = () => {
       });
     } catch (err: any) {
       setError(err.response?.data?.error || 'Erro ao fazer login. Verifique suas credenciais.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -50,7 +58,7 @@ export const LoginForm = () => {
       )}
 
       <Input
-        label="Login ou Email"
+        label="Login"
         name="login"
         type="text"
         value={formData.login}
@@ -83,22 +91,6 @@ export const LoginForm = () => {
         >
           {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </button>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <label className="flex cursor-pointer items-center gap-2">
-          <input
-            type="checkbox"
-            name="remember"
-            checked={formData.remember}
-            onChange={handleChange}
-            className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-primary"
-          />
-          <span className="text-sm text-text-secondary">Lembrar-me</span>
-        </label>
-        <Link to="/forgot-password" className="text-sm text-primary hover:underline">
-          Esqueci a senha
-        </Link>
       </div>
 
       <Button type="submit" fullWidth size="lg" loading={isLoading}>

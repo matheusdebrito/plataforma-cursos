@@ -23,7 +23,7 @@ export const validate =
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(new AppError('Validação falhou', 400, error.errors.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))));
         return;
       }
       next(error);
@@ -41,7 +41,7 @@ export const validateBody =
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(new AppError('Validação falhou', 400, error.errors.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))));
         return;
       }
       next(error);
@@ -59,7 +59,7 @@ export const validateQuery =
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(new AppError('Validação falhou', 400, error.errors.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))));
         return;
       }
       next(error);
@@ -77,7 +77,7 @@ export const validateParams =
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(new AppError('Validação falhou', 400, error.errors.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))));
         return;
       }
       next(error);

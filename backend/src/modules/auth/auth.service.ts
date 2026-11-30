@@ -88,22 +88,16 @@ export class AuthService {
       throw new AppError('Refresh token expirado', 401);
     }
  
-    // ROTATION: Revoga o token usado
-    await authRepository.revokeRefreshToken(tokenHash);
+    const user = await authRepository.findById(stored.userId);
+    if (!user) throw new AppError('Sessão inválida', 401);
 
-    // Busca login do usuário
-    const { prisma } = await import('../../config/database');
-    const user = await prisma.user.findUnique({
-      where: { id: stored.userId },
-      select: { login: true },
-    });
-
-    // Gera novo par de tokens
-    const tokens = await jwtService.generateTokens(stored.userId, user?.login || '');
+    const tokens = await jwtService.generateTokens(user.id, user.login);
     const newRefreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
     const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-    await authRepository.saveRefreshToken(stored.userId, newRefreshTokenHash, newExpiresAt);
+    const rotated = await authRepository.rotateRefreshToken(
+      user.id, tokenHash, newRefreshTokenHash, newExpiresAt
+    );
+    if (!rotated) throw new AppError('Refresh token já consumido ou expirado', 401);
 
     return tokens;
   }
@@ -116,7 +110,7 @@ export class AuthService {
   // Logout (revoga refresh token específico)
   async logout(userId: string, refreshToken: string): Promise<void> {
     const tokenHash = jwtService.hashRefreshToken(refreshToken);
-    await authRepository.revokeRefreshToken(tokenHash);
+    await authRepository.revokeRefreshToken(tokenHash, userId);
   }
 
   // Logout everywhere (revoga todos os tokens do usuário)

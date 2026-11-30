@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { authService } from '../services/auth';
+import { replaceSession, SESSION_EVENT } from '../services/api';
+import { useQueryClient } from '@tanstack/react-query';
 import type { SafeUser } from '../types/user';
 
 interface AuthContextType {
@@ -8,7 +10,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: { login: string; password: string }) => Promise<void>;
-  register: (data: { login: string; password: string; name?: string }) => Promise<void>;
+  register: (data: { login: string; password: string; confirmPassword: string; name?: string }) => Promise<void>;
   logout: () => Promise<void>;
   refreshToken: () => Promise<void>;
   updateProfile: (data: { name?: string; avatarUrl?: string }) => Promise<void>;
@@ -21,40 +23,70 @@ export type { AuthContextType };
 export { AuthContext };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<SafeUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(() =>
     localStorage.getItem('accessToken')
   );
   const [isLoading, setIsLoading] = useState(true);
 
+  useEffect(() => {
+    const onSession = () => {
+      const token = localStorage.getItem('accessToken');
+      setAccessToken(token);
+      if (!token) {
+        void queryClient.cancelQueries();
+        queryClient.clear();
+        setUser(null);
+      }
+    };
+    window.addEventListener(SESSION_EVENT, onSession);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'accessToken' && event.oldValue !== event.newValue) {
+        // Outra aba mudou a sessão; não exibir cache do usuário anterior.
+        window.location.reload();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(SESSION_EVENT, onSession);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [queryClient]);
+
   // Inicializa - verifica se tem token e busca user
   useEffect(() => {
+    let active = true;
     const init = async () => {
       const token = localStorage.getItem('accessToken');
       if (token) {
         try {
           const userData = await authService.getMe();
-          setUser(userData);
+          if (active) setUser(userData);
         } catch {
-          localStorage.removeItem('accessToken');
-          setAccessToken(null);
+          if (active) replaceSession(null);
         }
       }
-      setIsLoading(false);
+      if (active) setIsLoading(false);
     };
-    init();
+    void init();
+    return () => { active = false; };
   }, []);
 
   const login = async (credentials: { login: string; password: string }) => {
     const { user: userData, accessToken: token } = await authService.login(credentials);
-    localStorage.setItem('accessToken', token);
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    replaceSession(token);
     setAccessToken(token);
     setUser(userData);
   };
 
-  const register = async (data: { login: string; password: string; name?: string }) => {
+  const register = async (data: { login: string; password: string; confirmPassword: string; name?: string }) => {
     const { user: userData, accessToken: token } = await authService.register(data);
-    localStorage.setItem('accessToken', token);
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    replaceSession(token);
     setAccessToken(token);
     setUser(userData);
   };
@@ -63,7 +95,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await authService.logout();
     } finally {
-      localStorage.removeItem('accessToken');
+      replaceSession(null);
+      await queryClient.cancelQueries();
+      queryClient.clear();
       setAccessToken(null);
       setUser(null);
     }
@@ -71,7 +105,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const refreshToken = async () => {
     const { accessToken: token } = await authService.refreshToken();
-    localStorage.setItem('accessToken', token);
     setAccessToken(token);
   };
 
