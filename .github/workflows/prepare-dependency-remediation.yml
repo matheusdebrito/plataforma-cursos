@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [backend, frontend]
+        project: [backend]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -32,6 +32,7 @@ jobs:
           const lock=JSON.parse(readFileSync('package-lock.json','utf8'));
           // Versions identified in the actual npm audit reports.
           p.devDependencies.vitest='5.1.2';
+          p.devDependencies['@types/node']='^22.0.0';
           if(project==='backend'){
             p.dependencies.zod='4.6.7';
             p.devDependencies.vite='8.4.0';

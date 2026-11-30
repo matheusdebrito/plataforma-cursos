@@ -1,20 +1,23 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@components': path.resolve(__dirname, './src/components'),
-      '@pages': path.resolve(__dirname, './src/pages'),
-      '@hooks': path.resolve(__dirname, './src/hooks'),
-      '@services': path.resolve(__dirname, './src/services'),
-      '@contexts': path.resolve(__dirname, './src/contexts'),
-      '@types': path.resolve(__dirname, './src/types'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@styles': path.resolve(__dirname, './src/styles'),
+      '@': path.resolve(root, './src'),
+      '@components': path.resolve(root, './src/components'),
+      '@pages': path.resolve(root, './src/pages'),
+      '@hooks': path.resolve(root, './src/hooks'),
+      '@services': path.resolve(root, './src/services'),
+      '@contexts': path.resolve(root, './src/contexts'),
+      '@types': path.resolve(root, './src/types'),
+      '@utils': path.resolve(root, './src/utils'),
+      '@styles': path.resolve(root, './src/styles'),
     },
   },
   server: {
@@ -25,24 +28,11 @@ export default defineConfig({
         target: process.env.VITE_PROXY_TARGET || 'http://localhost:3001',
         changeOrigin: true, cookieDomainRewrite: 'localhost',
       },
-      '/uploads': {
-        target: process.env.VITE_PROXY_TARGET || 'http://localhost:3001',
-        changeOrigin: true,
-      },
     },
   },
   build: {
     outDir: 'dist',
     sourcemap: true,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          query: ['@tanstack/react-query'],
-          utils: ['axios', 'date-fns', 'clsx', 'tailwind-merge'],
-        },
-      },
-    },
   },
 });
 
