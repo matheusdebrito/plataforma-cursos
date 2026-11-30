@@ -2,6 +2,8 @@
 
 import { prisma } from '../../config/database';
 import { getStorageProvider } from '../../config/storage';
+import { env } from '../../config/env';
+import { storageKeyFromUrl } from '../../utils/storage/keys';
 import type { CourseListQuery, CourseWithRelations } from './course.types';
 import { summarizeProgress } from '../progress/progress-summary';
 
@@ -191,25 +193,16 @@ export const courseRepository = {
     });
   },
 
-  // Deletar thumbnail antigo
+  // Cleanup após commit; falhas não apagam referências válidas.
   async deleteThumbnail(thumbnailUrl: string | null) {
     if (!thumbnailUrl) return;
     const storage = getStorageProvider();
+    const key = storageKeyFromUrl(thumbnailUrl, storage.getUrl(''), 'thumbnails', env.STORAGE_TYPE === 'local');
+    if (!key) { console.warn('Capa antiga não reconhecida para limpeza'); return; }
     try {
-      const key = this.extractKeyFromUrl(thumbnailUrl);
       await storage.delete(key);
     } catch {
-      // Ignora erro se não conseguir deletar
+      console.warn('Falha ao remover capa antiga; limpeza pendente');
     }
-  },
-
-  // Extrair key da URL
-  extractKeyFromUrl(url: string): string {
-    const storage = getStorageProvider();
-    const baseUrl = storage.getUrl('');
-    if (url.startsWith(baseUrl)) {
-      return url.slice(baseUrl.length).replace(/^\//, '');
-    }
-    return url;
   },
 };

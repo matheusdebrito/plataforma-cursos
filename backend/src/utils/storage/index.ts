@@ -12,6 +12,9 @@ export interface StorageProvider {
   /** Salva arquivo e retorna chave/URL pública */
   save(file: Buffer, key: string, options?: SaveOptions): Promise<string>;
 
+  /** Copia/stream de arquivo temporário sem carregar o vídeo em RAM. */
+  saveFromPath(filePath: string, key: string, options?: SaveOptions): Promise<string>;
+
   /** Remove arquivo pela key */
   delete(key: string): Promise<void>;
 

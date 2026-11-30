@@ -3,7 +3,9 @@
 import { lessonRepository } from './lesson.repository';
 import { courseRepository } from '../courses/course.repository';
 import { getStorageProvider } from '../../config/storage';
-import { AppError, sanitizeFileName } from '../../utils/helpers';
+import { AppError } from '../../utils/helpers';
+import { mediaExtensions } from '../../middlewares/upload-content';
+import { env } from '../../config/env';
 import type { CreateLessonDTO, UpdateLessonDTO, ReorderLessonsDTO } from './lesson.types';
 
 export class LessonService {
@@ -57,14 +59,11 @@ export class LessonService {
     }
 
     if (videoFile) {
-      const key =
-        this.storage.constructor.name === 'S3StorageProvider'
-          ? `videos/${courseId}/${crypto.randomUUID()}-${sanitizeFileName(videoFile.originalname)}`
-          : `videos/${courseId}/${crypto.randomUUID()}-${sanitizeFileName(videoFile.originalname)}`;
-      videoUrl = await this.storage.save(videoFile.buffer, key, {
+      const key = `videos/${courseId}/${crypto.randomUUID()}${mediaExtensions[videoFile.mimetype]}`;
+      videoUrl = await this.storage.saveFromPath(videoFile.path, key, {
         contentType: videoFile.mimetype,
       });
-      videoStorageType = process.env['STORAGE_TYPE'] === 's3' ? 'S3' : 'LOCAL';
+      videoStorageType = env.STORAGE_TYPE === 's3' ? 'S3' : 'LOCAL';
     }
 
     return lessonRepository.create(courseId, { ...data, videoUrl, videoStorageType });
@@ -92,19 +91,21 @@ export class LessonService {
     let videoStorageType: 'LOCAL' | 'S3' | undefined;
 
     if (videoFile) {
-      // Deleta vídeo antigo
-      if (lesson.videoUrl) {
-        await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
-      }
-
-      const key = `videos/${lesson.courseId}/${crypto.randomUUID()}-${sanitizeFileName(videoFile.originalname)}`;
-      videoUrl = await this.storage.save(videoFile.buffer, key, {
+      const key = `videos/${lesson.courseId}/${crypto.randomUUID()}${mediaExtensions[videoFile.mimetype]}`;
+      videoUrl = await this.storage.saveFromPath(videoFile.path, key, {
         contentType: videoFile.mimetype,
       });
-      videoStorageType = process.env['STORAGE_TYPE'] === 's3' ? 'S3' : 'LOCAL';
+      videoStorageType = env.STORAGE_TYPE === 's3' ? 'S3' : 'LOCAL';
     }
 
-    return lessonRepository.update(lessonId, { ...data, videoUrl, videoStorageType });
+    const updated = await lessonRepository.update(lessonId, {
+      ...data, videoUrl, videoStorageType,
+      ...(videoFile ? { durationSeconds: null } : {}),
+    });
+    if (videoUrl && lesson.videoUrl && videoUrl !== lesson.videoUrl) {
+      await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
+    }
+    return updated;
   }
 
   // Deletar aula
@@ -119,12 +120,9 @@ export class LessonService {
       throw new AppError('Sem permissão para deletar esta aula', 403);
     }
 
-    // Deleta vídeo
-    if (lesson.videoUrl) {
-      await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
-    }
-
-    return lessonRepository.delete(lessonId);
+    const deleted = await lessonRepository.delete(lessonId);
+    if (lesson.videoUrl) await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
+    return deleted;
   }
 
   // Reordenar aulas

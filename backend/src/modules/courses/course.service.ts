@@ -2,7 +2,9 @@
 
 import { courseRepository } from './course.repository';
 import { getStorageProvider } from '../../config/storage';
-import { AppError, sanitizeFileName } from '../../utils/helpers';
+import { AppError } from '../../utils/helpers';
+import { mediaExtensions } from '../../middlewares/upload-content';
+import { lessonRepository } from '../lessons/lesson.repository';
 import type { CreateCourseDTO, UpdateCourseDTO, ShareCourseDTO } from './course.types';
 
 export class CourseService {
@@ -35,8 +37,8 @@ export class CourseService {
     let thumbnailUrl: string | undefined;
 
     if (thumbnailFile) {
-      const key = `thumbnails/${userId}/${crypto.randomUUID()}-${sanitizeFileName(thumbnailFile.originalname)}`;
-      thumbnailUrl = await this.storage.save(thumbnailFile.buffer, key, {
+      const key = `thumbnails/${userId}/${crypto.randomUUID()}${mediaExtensions[thumbnailFile.mimetype]}`;
+      thumbnailUrl = await this.storage.saveFromPath(thumbnailFile.path, key, {
         contentType: thumbnailFile.mimetype,
       });
     }
@@ -58,28 +60,26 @@ export class CourseService {
     }
 
     const { removeThumbnail, ...courseData } = data;
+    const oldCourse = await courseRepository.findById(courseId, userId);
+    if (!oldCourse) throw new AppError('Curso não encontrado', 404);
+    if (!oldCourse.isOwner && courseData.isPublic !== undefined && courseData.isPublic !== oldCourse.isPublic) {
+      throw new AppError('Apenas o dono pode alterar a visibilidade', 403);
+    }
     let thumbnailUrl: string | null | undefined;
-
     if (thumbnailFile) {
-      // Deleta thumbnail antigo
-      const oldCourse = await courseRepository.findById(courseId, userId);
-      if (oldCourse?.thumbnailUrl) {
-        await courseRepository.deleteThumbnail(oldCourse.thumbnailUrl);
-      }
-
-      const key = `thumbnails/${courseId}/${crypto.randomUUID()}-${sanitizeFileName(thumbnailFile.originalname)}`;
-      thumbnailUrl = await this.storage.save(thumbnailFile.buffer, key, {
+      const key = `thumbnails/${courseId}/${crypto.randomUUID()}${mediaExtensions[thumbnailFile.mimetype]}`;
+      thumbnailUrl = await this.storage.saveFromPath(thumbnailFile.path, key, {
         contentType: thumbnailFile.mimetype,
       });
     } else if (removeThumbnail) {
-      const oldCourse = await courseRepository.findById(courseId, userId);
-      if (oldCourse?.thumbnailUrl) {
-        await courseRepository.deleteThumbnail(oldCourse.thumbnailUrl);
-      }
       thumbnailUrl = null;
     }
-
-    return courseRepository.update(courseId, { ...courseData, thumbnailUrl });
+    // Só remover o objeto anterior quando o banco confirmar a nova referência.
+    const updated = await courseRepository.update(courseId, { ...courseData, thumbnailUrl });
+    if (thumbnailUrl !== undefined && oldCourse.thumbnailUrl && oldCourse.thumbnailUrl !== thumbnailUrl) {
+      await courseRepository.deleteThumbnail(oldCourse.thumbnailUrl);
+    }
+    return updated;
   }
 
   // Deletar curso
@@ -89,16 +89,14 @@ export class CourseService {
       throw new AppError('Apenas o dono pode deletar o curso', 403);
     }
 
-    // Deleta thumbnail
     const course = await courseRepository.findById(courseId, userId);
+    const deleted = await courseRepository.delete(courseId);
+    // O banco foi atualizado: falha de cleanup deixa órfão, não vídeo perdido.
     for (const lesson of course?.lessons ?? []) {
-      if (lesson.videoUrl) await courseRepository.deleteThumbnail(lesson.videoUrl);
+      await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
     }
-    if (course?.thumbnailUrl) {
-      await courseRepository.deleteThumbnail(course.thumbnailUrl);
-    }
-
-    return courseRepository.delete(courseId);
+    if (course?.thumbnailUrl) await courseRepository.deleteThumbnail(course.thumbnailUrl);
+    return deleted;
   }
 
   // Compartilhar curso

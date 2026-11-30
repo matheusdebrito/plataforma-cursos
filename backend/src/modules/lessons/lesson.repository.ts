@@ -2,6 +2,7 @@
 
 import { prisma } from '../../config/database';
 import { getStorageProvider } from '../../config/storage';
+import { storageKeyFromUrl } from '../../utils/storage/keys';
 import type { ReorderLessonsDTO } from './lesson.types';
 
 export const lessonRepository = {
@@ -39,7 +40,7 @@ export const lessonRepository = {
       description?: string;
       videoUrl?: string;
       videoStorageType?: 'LOCAL' | 'S3';
-      durationSeconds?: number;
+      durationSeconds?: number | null;
       orderIndex: number;
     }
   ) {
@@ -60,7 +61,7 @@ export const lessonRepository = {
       description?: string;
       videoUrl?: string;
       videoStorageType?: 'LOCAL' | 'S3';
-      durationSeconds?: number;
+      durationSeconds?: number | null;
       orderIndex?: number;
     }
   ) {
@@ -87,25 +88,16 @@ export const lessonRepository = {
     );
   },
 
-  // Deletar vídeo antigo
-  async deleteVideo(videoUrl: string | null, _videoStorageType: 'LOCAL' | 'S3') {
+  async deleteVideo(videoUrl: string | null, videoStorageType: 'LOCAL' | 'S3') {
     if (!videoUrl) return;
-    const storage = getStorageProvider();
+    const local = videoStorageType === 'LOCAL';
+    const storage = getStorageProvider(local ? 'local' : 's3');
+    const key = storageKeyFromUrl(videoUrl, storage.getUrl(''), 'videos', local);
+    if (!key) { console.warn('Vídeo antigo não reconhecido para limpeza'); return; }
     try {
-      const key = this.extractKeyFromUrl(videoUrl);
       await storage.delete(key);
     } catch {
-      // Ignora erro
+      console.warn('Falha ao remover vídeo antigo; limpeza pendente');
     }
-  },
-
-  // Extrair key da URL
-  extractKeyFromUrl(url: string): string {
-    const storage = getStorageProvider();
-    const baseUrl = storage.getUrl('');
-    if (url.startsWith(baseUrl)) {
-      return url.slice(baseUrl.length).replace(/^\//, '');
-    }
-    return url;
   },
 };

@@ -5,12 +5,12 @@ import { LocalStorageProvider } from '../utils/storage/local';
 import { S3StorageProvider } from '../utils/storage/s3';
 import { StorageProvider, StorageType } from '../utils/storage';
 
-let storageInstance: StorageProvider | null = null;
+let storageInstances: Partial<Record<StorageType, StorageProvider>> = {};
 
-export function getStorageProvider(): StorageProvider {
-  if (storageInstance) return storageInstance;
-
-  const type = env.STORAGE_TYPE as StorageType;
+export function getStorageProvider(type: StorageType = env.STORAGE_TYPE): StorageProvider {
+  const cached = storageInstances[type];
+  if (cached) return cached;
+  let storageInstance: StorageProvider;
 
   switch (type) {
     case 's3':
@@ -29,14 +29,15 @@ export function getStorageProvider(): StorageProvider {
       break;
   }
 
+  storageInstances[type] = storageInstance;
   return storageInstance;
 }
 
 // Para testes - permite mock
 export function setStorageProvider(provider: StorageProvider) {
-  storageInstance = provider;
+  storageInstances[env.STORAGE_TYPE] = provider;
 }
 
 export function resetStorageProvider() {
-  storageInstance = null;
+  storageInstances = {};
 }
