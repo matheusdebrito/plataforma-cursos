@@ -27,10 +27,12 @@ export const registerSchema = z.object({
         .string()
         .min(8, 'Senha deve ter no mínimo 8 caracteres')
         .max(128)
-        .refine(
-          (val) => validatePasswordStrength(val).valid,
-          (val) => ({ message: validatePasswordStrength(val).message })
-        ),
+        .superRefine((val, ctx) => {
+          const result = validatePasswordStrength(val);
+          if (!result.valid) {
+            ctx.addIssue({ code: 'custom', message: result.message ?? 'Senha inválida' });
+          }
+        }),
       name: z.string().max(150, 'Nome deve ter no máximo 150 caracteres').optional(),
       confirmPassword: z.string(),
     })
@@ -54,10 +56,12 @@ export const changePasswordSchema = z.object({
         .string()
         .min(8, 'Nova senha deve ter no mínimo 8 caracteres')
         .max(128)
-        .refine(
-          (val) => validatePasswordStrength(val).valid,
-          (val) => ({ message: validatePasswordStrength(val).message })
-        ),
+        .superRefine((val, ctx) => {
+          const result = validatePasswordStrength(val);
+          if (!result.valid) {
+            ctx.addIssue({ code: 'custom', message: result.message ?? 'Senha inválida' });
+          }
+        }),
       confirmPassword: z.string(),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {

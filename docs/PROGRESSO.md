@@ -34,3 +34,7 @@ Concluir remediação de dependências, formatar/revalidar as últimas alteraç�
 
 ## Pendências de produto
 Módulos, categorias, lixeira/restauração, anotações, favoritos, materiais, histórico, estatísticas, configurações e backup/restore não estão implementados nesta entrega. Reprodução automática da próxima aula, metadados/duração confiáveis, E2E, testes de falhas de storage, CI e revisão visual abrangente dependem de validação e continuidade. A exclusão permanece definitiva, com confirmação; não simular lixeira.
+
+### Remediação de dependências (continuação)
+- Frontend aec2585: ambos os jobs static-and-unit concluíram com sucesso (17/17 unitários, typecheck, lint, Prettier, build e auditorias high/critical).
+- Resolução backend (job 141582611667, aec2585) concluída sem force; lock atualizado para Zod 4.6.7, Multer 2, Vitest 5.1.2, Vite 8.4.0 e tipos Node 22. Audit preliminar: 6 moderadas, 0 altas/críticas. Compatibilidade Zod 4, config Vitest ESM e Docker Node 22 ajustadas; Prisma Client gerado no builder e copiado à imagem runtime. CI da árvore atual ainda pendente de confirmação.

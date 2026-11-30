@@ -50,7 +50,7 @@ try {
   run(npm, ['run', 'prisma:generate'], options);
   run(npm, ['exec', '--', 'prisma', 'migrate', 'deploy'], options);
   run(npm, ['exec', '--', 'prisma', 'migrate', 'diff', '--from-schema-datasource', 'prisma/schema.prisma', '--to-schema-datamodel', 'prisma/schema.prisma', '--exit-code'], options);
-  run(npm, ['exec', '--', 'vitest', 'run', '--config', 'vitest.integration.config.ts'], options);
+  run(npm, ['exec', '--', 'vitest', 'run', '--config', 'vitest.integration.config.mts'], options);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

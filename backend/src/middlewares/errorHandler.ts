@@ -38,7 +38,7 @@ export const errorHandler = (
     res.status(400).json({
       success: false,
       error: 'Dados inválidos',
-      details: err.errors.map((e) => ({
+      details: err.issues.map((e) => ({
         field: e.path.join('.'),
         message: e.message,
       })),
