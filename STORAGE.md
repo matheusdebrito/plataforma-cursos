@@ -597,3 +597,5 @@ describe('Storage Providers', () => {
 - [ ] Atualizar `STORAGE_PUBLIC_URL` ou configurar CDN
 - [ ] Testar streaming de vídeo (Range requests)
 - [ ] Configurar backup/versionamento no bucket
+
+> Atualização PR #2: consulte docs/DECISOES-TECNICAS.md e docs/VALIDACAO.md para os contratos alterados e o estado de validação. Refresh por POST, mídia privada por GET /api/v1/media/lessons/:id e /api/v1/media/courses/:id (sessão HttpOnly + autorização), listagem com status/sort e GET /api/v1/courses/summary. Upload temporário e sem servir /uploads publicamente. A entrega está em draft, não homologada.

@@ -1,5 +1,6 @@
 // Service de Autenticação - Lógica de negócio
 
+import { randomUUID } from 'node:crypto';
 import { authRepository } from './auth.repository';
 import { jwtService } from '../../config/jwt';
 import { AppError } from '../../utils/helpers';
@@ -16,21 +17,18 @@ export class AuthService {
       throw new AppError('Login já cadastrado', 409);
     }
 
-    // Cria usuário
+    // Cadastro e primeira sessão são gravados em uma única operação atômica.
+    // Falha ao persistir o token não deixa uma conta parcialmente criada.
+    const id = randomUUID();
+    const tokens = await jwtService.generateTokens(id, data.login);
     const user = await authRepository.create({
+      id,
       login: data.login,
       password: data.password,
       name: data.name,
+      tokenHash: jwtService.hashRefreshToken(tokens.refreshToken),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
-
-    // Gera tokens
-    const tokens = await jwtService.generateTokens(user.id, user.login);
-    const refreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 dias
-
-    // Salva refresh token
-    await authRepository.saveRefreshToken(user.id, refreshTokenHash, expiresAt);
-
     return { user, ...tokens };
   }
 
@@ -43,18 +41,18 @@ export class AuthService {
     if (!userFull) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     const { verifyPassword } = await import('../../utils/helpers');
     const valid = await verifyPassword(data.password, userFull.passwordHash);
     if (!valid) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     const user = await authRepository.findById(userFull.id);
     if (!user) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     // Gera tokens
     const tokens = await jwtService.generateTokens(user.id, user.login);
     const refreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
@@ -70,40 +68,37 @@ export class AuthService {
     const tokenHash = jwtService.hashRefreshToken(refreshToken);
 
     const stored = await authRepository.findRefreshToken(tokenHash);
- 
+
     if (!stored) {
       // Token desconhecido: possível reuso/roubo. Não conseguimos identificar o usuário.
       throw new AppError('Refresh token inválido', 401);
     }
- 
+
     // Reuse detection: token já revogado foi reutilizado => possível roubo.
     // Revoga todos os tokens do usuário e força novo login.
     if (stored.revokedAt) {
       await authRepository.revokeAllUserTokens(stored.userId);
       throw new AppError('Refresh token reutilizado. Faça login novamente.', 401);
     }
- 
+
     if (stored.expiresAt < new Date()) {
       await authRepository.revokeRefreshToken(tokenHash);
       throw new AppError('Refresh token expirado', 401);
     }
- 
-    // ROTATION: Revoga o token usado
-    await authRepository.revokeRefreshToken(tokenHash);
 
-    // Busca login do usuário
-    const { prisma } = await import('../../config/database');
-    const user = await prisma.user.findUnique({
-      where: { id: stored.userId },
-      select: { login: true },
-    });
+    const user = await authRepository.findById(stored.userId);
+    if (!user) throw new AppError('Sessão inválida', 401);
 
-    // Gera novo par de tokens
-    const tokens = await jwtService.generateTokens(stored.userId, user?.login || '');
+    const tokens = await jwtService.generateTokens(user.id, user.login);
     const newRefreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
     const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-    await authRepository.saveRefreshToken(stored.userId, newRefreshTokenHash, newExpiresAt);
+    const rotated = await authRepository.rotateRefreshToken(
+      user.id,
+      tokenHash,
+      newRefreshTokenHash,
+      newExpiresAt
+    );
+    if (!rotated) throw new AppError('Refresh token já consumido ou expirado', 401);
 
     return tokens;
   }
@@ -116,7 +111,7 @@ export class AuthService {
   // Logout (revoga refresh token específico)
   async logout(userId: string, refreshToken: string): Promise<void> {
     const tokenHash = jwtService.hashRefreshToken(refreshToken);
-    await authRepository.revokeRefreshToken(tokenHash);
+    await authRepository.revokeRefreshToken(tokenHash, userId);
   }
 
   // Logout everywhere (revoga todos os tokens do usuário)

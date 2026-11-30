@@ -3,7 +3,7 @@ import { coursesService } from '../services/courses';
 import { lessonsService } from '../services/lessons';
 import { progressService } from '../services/progress';
 import { authService } from '../services/auth';
-import type { CourseFormData, LessonFormData } from '../types';
+import type { CourseFormData, LessonFormData, CourseListParams } from '../types';
 
 // Query Keys centralizadas
 export const queryKeys = {
@@ -25,15 +25,16 @@ export const useUser = () =>
   });
 
 // Courses
-export const useCourses = (params?: {
-  page?: number;
-  limit?: number;
-  shared?: boolean;
-  search?: string;
-}) =>
+export const useCourses = (params?: CourseListParams) =>
   useQuery({
     queryKey: [...queryKeys.courses, params],
     queryFn: () => coursesService.list(params),
+  });
+
+export const useDashboardSummary = () =>
+  useQuery({
+    queryKey: [...queryKeys.courses, 'summary'],
+    queryFn: coursesService.summary,
   });
 
 export const useCourse = (id: string) =>
@@ -128,7 +129,14 @@ export const useCreateLesson = (courseId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: LessonFormData) => lessonsService.create(courseId, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.course(courseId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.courses }),
+        qc.invalidateQueries({ queryKey: queryKeys.courseProgress(courseId) }),
+      ]);
+    },
   });
 };
 
@@ -140,6 +148,9 @@ export const useUpdateLesson = (courseId: string) => {
     onSuccess: (_, { lessonId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) });
       qc.invalidateQueries({ queryKey: queryKeys.lesson(courseId, lessonId) });
+      qc.invalidateQueries({ queryKey: queryKeys.course(courseId) });
+      qc.invalidateQueries({ queryKey: queryKeys.courses });
+      qc.invalidateQueries({ queryKey: queryKeys.courseProgress(courseId) });
     },
   });
 };
@@ -148,7 +159,14 @@ export const useDeleteLesson = (courseId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (lessonId: string) => lessonsService.delete(courseId, lessonId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.course(courseId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.courses }),
+        qc.invalidateQueries({ queryKey: queryKeys.courseProgress(courseId) }),
+      ]);
+    },
   });
 };
 
@@ -157,7 +175,14 @@ export const useReorderLessons = (courseId: string) => {
   return useMutation({
     mutationFn: (lessons: { id: string; orderIndex: number }[]) =>
       lessonsService.reorder(courseId, lessons),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.course(courseId) }),
+        qc.invalidateQueries({ queryKey: queryKeys.courses }),
+        qc.invalidateQueries({ queryKey: queryKeys.courseProgress(courseId) }),
+      ]);
+    },
   });
 };
 
@@ -176,7 +201,10 @@ export const useUpdateVideoPosition = () => {
     mutationFn: ({ lessonId, watchedSeconds }: { lessonId: string; watchedSeconds: number }) =>
       progressService.updateVideoPosition(lessonId, watchedSeconds),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['courseProgress'] });
+      // Marcar como stale sem recarregar o vídeo a cada atualização de posição.
+      for (const key of ['courseProgress', 'courses', 'course', 'lesson']) {
+        void qc.invalidateQueries({ queryKey: [key], refetchType: 'none' });
+      }
     },
   });
 };
@@ -185,9 +213,14 @@ export const useCompleteLesson = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (lessonId: string) => progressService.completeLesson(lessonId),
-    onSuccess: (_, lessonId) => {
-      qc.invalidateQueries({ queryKey: ['courseProgress'] });
-      qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+    onSuccess: async (_, lessonId) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['courseProgress'] }),
+        qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) }),
+        qc.invalidateQueries({ queryKey: ['courses'] }),
+        qc.invalidateQueries({ queryKey: ['course'] }),
+        qc.invalidateQueries({ queryKey: ['lesson'] }),
+      ]);
     },
   });
 };
@@ -196,9 +229,14 @@ export const useUncompleteLesson = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (lessonId: string) => progressService.uncompleteLesson(lessonId),
-    onSuccess: (_, lessonId) => {
-      qc.invalidateQueries({ queryKey: ['courseProgress'] });
-      qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+    onSuccess: async (_, lessonId) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['courseProgress'] }),
+        qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) }),
+        qc.invalidateQueries({ queryKey: ['courses'] }),
+        qc.invalidateQueries({ queryKey: ['course'] }),
+        qc.invalidateQueries({ queryKey: ['lesson'] }),
+      ]);
     },
   });
 };

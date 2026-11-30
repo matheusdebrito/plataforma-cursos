@@ -7,7 +7,7 @@ import { validatePasswordStrength } from '../../utils/helpers';
 export const loginSchema = z.object({
   body: z.object({
     login: z.string().min(1, 'Login é obrigatório').max(100),
-    password: z.string().min(1, 'Senha é obrigatória'),
+    password: z.string().min(1, 'Senha é obrigatória').max(128),
   }),
 });
 
@@ -27,10 +27,12 @@ export const registerSchema = z.object({
         .string()
         .min(8, 'Senha deve ter no mínimo 8 caracteres')
         .max(128)
-        .refine(
-          (val) => validatePasswordStrength(val).valid,
-          (val) => ({ message: validatePasswordStrength(val).message })
-        ),
+        .superRefine((val, ctx) => {
+          const result = validatePasswordStrength(val);
+          if (!result.valid) {
+            ctx.addIssue({ code: 'custom', message: result.message ?? 'Senha inválida' });
+          }
+        }),
       name: z.string().max(150, 'Nome deve ter no máximo 150 caracteres').optional(),
       confirmPassword: z.string(),
     })
@@ -49,15 +51,17 @@ export const refreshSchema = z.object({
 export const changePasswordSchema = z.object({
   body: z
     .object({
-      currentPassword: z.string().min(1, 'Senha atual é obrigatória'),
+      currentPassword: z.string().min(1, 'Senha atual é obrigatória').max(128),
       newPassword: z
         .string()
         .min(8, 'Nova senha deve ter no mínimo 8 caracteres')
         .max(128)
-        .refine(
-          (val) => validatePasswordStrength(val).valid,
-          (val) => ({ message: validatePasswordStrength(val).message })
-        ),
+        .superRefine((val, ctx) => {
+          const result = validatePasswordStrength(val);
+          if (!result.valid) {
+            ctx.addIssue({ code: 'custom', message: result.message ?? 'Senha inválida' });
+          }
+        }),
       confirmPassword: z.string(),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {

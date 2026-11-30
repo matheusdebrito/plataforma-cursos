@@ -27,13 +27,22 @@ export const authRepository = {
   },
 
   // Criar usuário
-  async create(data: { login: string; password: string; name?: string }) {
+  async create(data: {
+    id: string;
+    login: string;
+    password: string;
+    name?: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }) {
     const passwordHash = await hashPassword(data.password);
     return prisma.user.create({
       data: {
+        id: data.id,
         login: data.login,
         passwordHash,
         name: data.name,
+        refreshTokens: { create: { token: data.tokenHash, expiresAt: data.expiresAt } },
       },
       select: {
         id: true,
@@ -50,7 +59,7 @@ export const authRepository = {
   async update(id: string, data: { name?: string; avatarUrl?: string }) {
     return prisma.user.update({
       where: { id },
-      data,
+      data: { name: data.name, avatarUrl: data.avatarUrl },
       select: {
         id: true,
         login: true,
@@ -93,14 +102,33 @@ export const authRepository = {
     });
   },
 
+  // Consome uma única vez e persiste o sucessor na mesma transação.
+  async rotateRefreshToken(
+    userId: string,
+    tokenHash: string,
+    successorHash: string,
+    expiresAt: Date
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const consumed = await tx.refreshToken.updateMany({
+        where: { userId, token: tokenHash, revokedAt: null, expiresAt: { gt: now } },
+        data: { revokedAt: now },
+      });
+      if (consumed.count !== 1) return false;
+      await tx.refreshToken.create({
+        data: { userId, token: successorHash, expiresAt },
+      });
+      return true;
+    });
+  },
+
   // Revogar refresh token específico (marca como revogado, mantém para reuse detection)
-  async revokeRefreshToken(tokenHash: string) {
-    return prisma.refreshToken
-      .update({
-        where: { token: tokenHash },
-        data: { revokedAt: new Date() },
-      })
-      .catch(() => null); // Ignora se não existir
+  async revokeRefreshToken(tokenHash: string, userId?: string) {
+    return prisma.refreshToken.updateMany({
+      where: { token: tokenHash, userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   },
 
   // Revogar todos os refresh tokens do usuário (logout everywhere / reuse detection)

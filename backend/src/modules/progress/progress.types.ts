@@ -24,7 +24,7 @@ export interface CourseProgressResponse {
     title: string;
     orderIndex: number;
   } | null;
-  lastWatchedAt: Date;
+  lastWatchedAt: Date | null;
   lessonsProgress: LessonProgressResponse[];
 }
 

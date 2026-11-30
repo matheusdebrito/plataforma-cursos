@@ -1,6 +1,7 @@
 // Local Storage Provider - salva arquivos no filesystem
 
-import { promises as fs } from 'fs';
+import { promises as fs, constants } from 'fs';
+import { resolveStoragePath } from './keys';
 import path from 'path';
 import { randomUUID as uuidv4 } from 'crypto';
 import { StorageProvider, SaveOptions } from './index';
@@ -12,15 +13,11 @@ export class LocalStorageProvider implements StorageProvider {
   constructor(basePath: string = './uploads', publicUrl: string = '') {
     this.basePath = path.resolve(basePath);
     this.publicUrl = publicUrl.replace(/\/$/, '');
-    this.ensureBaseDir();
-  }
-
-  private async ensureBaseDir() {
-    await fs.mkdir(this.basePath, { recursive: true });
+    // O diretório é criado de forma aguardada antes de cada gravação.
   }
 
   async save(file: Buffer, key: string, _options?: SaveOptions): Promise<string> {
-    const filePath = path.join(this.basePath, key);
+    const filePath = resolveStoragePath(this.basePath, key);
     const dir = path.dirname(filePath);
 
     await fs.mkdir(dir, { recursive: true });
@@ -29,8 +26,31 @@ export class LocalStorageProvider implements StorageProvider {
     return this.getUrl(key);
   }
 
+  async saveFromPath(source: string, key: string, _options?: SaveOptions): Promise<string> {
+    const filePath = resolveStoragePath(this.basePath, key);
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.copyFile(source, filePath, constants.COPYFILE_EXCL);
+    return this.getUrl(key);
+  }
+
+  async readPath(key: string): Promise<string> {
+    const candidate = resolveStoragePath(this.basePath, key);
+    const root = await fs.realpath(this.basePath);
+    const actual = await fs.realpath(candidate);
+    const relative = path.relative(root, actual);
+    if (
+      !relative ||
+      relative === '..' ||
+      relative.startsWith('..' + path.sep) ||
+      path.isAbsolute(relative)
+    ) {
+      throw new Error('Arquivo fora da raiz');
+    }
+    return actual;
+  }
+
   async delete(key: string): Promise<void> {
-    const filePath = path.join(this.basePath, key);
+    const filePath = resolveStoragePath(this.basePath, key);
     try {
       await fs.unlink(filePath);
       await this.removeEmptyDirs(path.dirname(filePath));
@@ -48,7 +68,7 @@ export class LocalStorageProvider implements StorageProvider {
   }
 
   async exists(key: string): Promise<boolean> {
-    const filePath = path.join(this.basePath, key);
+    const filePath = resolveStoragePath(this.basePath, key);
     try {
       await fs.access(filePath);
       return true;

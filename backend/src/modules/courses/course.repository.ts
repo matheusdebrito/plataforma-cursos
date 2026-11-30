@@ -1,8 +1,12 @@
 // Repository de Courses
 
 import { prisma } from '../../config/database';
+import type { Prisma } from '@prisma/client';
+import { courseEditAccess, courseStatusFilter, libraryAccess } from './course-status';
 import { getStorageProvider } from '../../config/storage';
+import { storageKeyFromUrl } from '../../utils/storage/keys';
 import type { CourseListQuery, CourseWithRelations } from './course.types';
+import { summarizeProgress } from '../progress/progress-summary';
 
 export const courseRepository = {
   async userExists(userId: string): Promise<boolean> {
@@ -11,22 +15,19 @@ export const courseRepository = {
 
   // Listar cursos (meus + compartilhados)
   async findMany(userId: string, query: CourseListQuery) {
-    const { page = 1, limit = 10, search, shared, isPublic } = query;
+    const { page = 1, limit = 10, search, shared, isPublic, status, sort = 'updated' } = query;
     const skip = (page - 1) * limit;
 
-    const where: any = {
-      OR: [{ ownerId: userId }, { shares: { some: { userId } } }],
-    };
+    const filters: Prisma.CourseWhereInput[] = [libraryAccess(userId)];
+    const where: Prisma.CourseWhereInput = { AND: filters };
 
     if (search) {
-      where.AND = [
-        {
-          OR: [
-            { title: { contains: search, mode: 'insensitive' } },
-            { description: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-      ];
+      filters.push({
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (shared === true) {
@@ -39,19 +40,27 @@ export const courseRepository = {
       where.isPublic = isPublic;
     }
 
+    if (status) filters.push(courseStatusFilter(userId, status));
+    const orderBy: Prisma.CourseOrderByWithRelationInput[] =
+      sort === 'title'
+        ? [{ title: 'asc' }, { id: 'asc' }]
+        : sort === 'added'
+          ? [{ createdAt: 'desc' }, { id: 'asc' }]
+          : [{ updatedAt: 'desc' }, { id: 'asc' }];
+
     const [courses, total] = await Promise.all([
       prisma.course.findMany({
         where,
         include: {
           owner: { select: { id: true, login: true, name: true, avatarUrl: true } },
-          _count: { select: { lessons: true } },
+          lessons: { select: { progresses: { where: { userId }, select: { completed: true } } } },
           shares: { where: { userId }, select: { permission: true } },
           progresses: {
             where: { userId },
             include: { lastLesson: { select: { id: true, title: true, orderIndex: true } } },
           },
         },
-        orderBy: { updatedAt: 'desc' },
+        orderBy,
         skip,
         take: limit,
       }),
@@ -60,18 +69,79 @@ export const courseRepository = {
 
     // Adicionar metadados de permissão
     const data = courses.map((course) => {
-      const { shares, progresses, _count, ...courseData } = course;
+      const { shares, progresses, lessons, ...courseData } = course;
+      const stored = progresses[0];
       return {
         ...courseData,
         isOwner: course.ownerId === userId,
         permission:
           course.ownerId === userId ? ('OWNER' as const) : shares[0]?.permission || 'VIEW',
-        lessonsCount: _count.lessons,
-        progress: progresses[0] ?? undefined,
+        lessonsCount: lessons.length,
+        progress: stored
+          ? {
+              ...stored,
+              ...summarizeProgress(lessons),
+              lastWatchedAt: stored.lastLesson ? stored.lastWatchedAt : null,
+            }
+          : undefined,
       };
     });
 
     return { data, total };
+  },
+
+  async summary(userId: string) {
+    const access = libraryAccess(userId);
+    const [
+      totalCourses,
+      totalLessons,
+      completedLessons,
+      inProgressCourses,
+      completedCourses,
+      recent,
+    ] = await Promise.all([
+      prisma.course.count({ where: access }),
+      prisma.lesson.count({ where: { course: access } }),
+      prisma.lessonProgress.count({
+        where: { userId, completed: true, lesson: { course: access } },
+      }),
+      prisma.course.count({ where: { AND: [access, courseStatusFilter(userId, 'in-progress')] } }),
+      prisma.course.count({ where: { AND: [access, courseStatusFilter(userId, 'completed')] } }),
+      prisma.courseProgress.findMany({
+        where: {
+          userId,
+          lastLessonId: { not: null },
+          course: { AND: [access, courseStatusFilter(userId, 'in-progress')] },
+        },
+        orderBy: [{ lastWatchedAt: 'desc' }, { id: 'asc' }],
+        take: 3,
+        include: {
+          lastLesson: { select: { id: true, title: true, orderIndex: true } },
+          course: {
+            select: {
+              id: true,
+              title: true,
+              thumbnailUrl: true,
+              updatedAt: true,
+              lessons: {
+                select: { progresses: { where: { userId }, select: { completed: true } } },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+    return {
+      totalCourses,
+      totalLessons,
+      completedLessons,
+      inProgressCourses,
+      completedCourses,
+      continueCourses: recent.map(({ course, lastLesson, lastWatchedAt }) => {
+        const { lessons, ...info } = course;
+        return { ...info, progress: { ...summarizeProgress(lessons), lastLesson, lastWatchedAt } };
+      }),
+    };
   },
 
   // Buscar curso por ID com relações
@@ -81,7 +151,7 @@ export const courseRepository = {
       include: {
         owner: { select: { id: true, login: true, name: true, avatarUrl: true } },
         lessons: {
-          orderBy: { orderIndex: 'asc' },
+          orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
           include: { progresses: { where: { userId } } },
         },
         progresses: {
@@ -111,7 +181,13 @@ export const courseRepository = {
       isOwner,
       permission,
       lessonsCount: lessons.length,
-      progress: progresses[0] ?? undefined,
+      progress: progresses[0]
+        ? {
+            ...progresses[0],
+            ...summarizeProgress(lessons),
+            lastWatchedAt: progresses[0].lastLesson ? progresses[0].lastWatchedAt : null,
+          }
+        : undefined,
       shares: isOwner ? shares : undefined,
     };
   },
@@ -132,17 +208,28 @@ export const courseRepository = {
   // Atualizar curso
   async update(
     courseId: string,
-    data: { title?: string; description?: string; isPublic?: boolean; thumbnailUrl?: string | null }
+    userId: string,
+    data: {
+      title?: string;
+      description?: string;
+      isPublic?: boolean;
+      thumbnailUrl?: string | null;
+    },
+    expectedThumbnailUrl: string | null
   ) {
     return prisma.course.update({
-      where: { id: courseId },
+      where: {
+        id: courseId,
+        ...(data.isPublic !== undefined ? { ownerId: userId } : courseEditAccess(userId)),
+        ...(data.thumbnailUrl !== undefined ? { thumbnailUrl: expectedThumbnailUrl } : {}),
+      },
       data,
     });
   },
 
   // Deletar curso (cascade remove lessons e shares)
-  async delete(courseId: string) {
-    return prisma.course.delete({ where: { id: courseId } });
+  async delete(courseId: string, userId: string) {
+    return prisma.course.delete({ where: { id: courseId, ownerId: userId } });
   },
 
   // Verificar se usuário é owner
@@ -189,25 +276,23 @@ export const courseRepository = {
     });
   },
 
-  // Deletar thumbnail antigo
+  // Cleanup após commit; falhas não apagam referências válidas.
   async deleteThumbnail(thumbnailUrl: string | null) {
     if (!thumbnailUrl) return;
-    const storage = getStorageProvider();
     try {
-      const key = this.extractKeyFromUrl(thumbnailUrl);
+      if (await prisma.course.count({ where: { thumbnailUrl } })) return;
+      const local = getStorageProvider('local');
+      const localKey = storageKeyFromUrl(thumbnailUrl, local.getUrl(''), 'thumbnails', true);
+      const storage = localKey ? local : getStorageProvider('s3');
+      const key =
+        localKey ?? storageKeyFromUrl(thumbnailUrl, storage.getUrl(''), 'thumbnails', false);
+      if (!key) {
+        console.warn('Capa antiga não reconhecida para limpeza');
+        return;
+      }
       await storage.delete(key);
     } catch {
-      // Ignora erro se não conseguir deletar
+      console.warn('Falha ao remover capa antiga; limpeza pendente');
     }
-  },
-
-  // Extrair key da URL
-  extractKeyFromUrl(url: string): string {
-    const storage = getStorageProvider();
-    const baseUrl = storage.getUrl('');
-    if (url.startsWith(baseUrl)) {
-      return url.slice(baseUrl.length).replace(/^\//, '');
-    }
-    return url;
   },
 };

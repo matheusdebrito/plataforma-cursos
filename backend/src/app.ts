@@ -4,23 +4,26 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import path from 'path';
-import { env, isDevelopment } from './config/env';
+import { env, isDevelopment, isProduction } from './config/env';
 import { router } from './routes';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
-import { globalRateLimiter } from './middlewares/rateLimiter';
+import {
+  globalRateLimiter,
+  isPositionRequest,
+  progressRateLimiter,
+} from './middlewares/rateLimiter';
 
 export const createApp = () => {
   const app = express();
 
   // Trust proxy (para rate limiting e IPs reais atrás de proxy)
-  app.set('trust proxy', 1);
+  app.set('trust proxy', isProduction ? 1 : false);
 
   // Security headers
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: false, // Desabilita CSP para desenvolvimento
+      contentSecurityPolicy: isDevelopment ? false : undefined,
     })
   );
 
@@ -36,6 +39,13 @@ export const createApp = () => {
 
   // Rate limiting global
   app.use(globalRateLimiter);
+  app.use((req, res, next) => {
+    if (isPositionRequest(req)) {
+      progressRateLimiter(req, res, next);
+      return;
+    }
+    next();
+  });
 
   // Body parsing
   app.use(express.json({ limit: '10mb' }));
@@ -44,10 +54,7 @@ export const createApp = () => {
   // Cookie parser (para refresh token)
   app.use(cookieParser());
 
-  // Servir arquivos estáticos em desenvolvimento
-  if (isDevelopment) {
-    app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
-  }
+  // Arquivos privados são entregues somente pelas rotas de mídia autenticadas.
 
   // Request ID para tracing
   app.use((req, res, next) => {

@@ -9,6 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID as uuidv4 } from 'crypto';
+import { createReadStream, promises as fs } from 'fs';
 import { StorageProvider, SaveOptions } from './index';
 
 export interface S3Config {
@@ -24,11 +25,13 @@ export class S3StorageProvider implements StorageProvider {
   private client: S3Client;
   private bucket: string;
   private publicUrl: string;
+  private region: string;
+  private endpoint: string;
 
   constructor(config: S3Config) {
     this.client = new S3Client({
       region: config.region,
-      endpoint: config.endpoint,
+      endpoint: config.endpoint || undefined,
       credentials: {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,
@@ -36,6 +39,8 @@ export class S3StorageProvider implements StorageProvider {
       forcePathStyle: !!config.endpoint, // Necessário para MinIO
     });
     this.bucket = config.bucket;
+    this.region = config.region;
+    this.endpoint = config.endpoint.replace(/\/$/, '');
     this.publicUrl = config.publicUrl?.replace(/\/$/, '') || '';
   }
 
@@ -45,12 +50,33 @@ export class S3StorageProvider implements StorageProvider {
       Key: key,
       Body: file,
       ContentType: options?.contentType,
-      CacheControl: options?.cacheControl || 'public, max-age=31536000',
+      CacheControl: options?.cacheControl || 'private, no-store',
       Metadata: options?.metadata,
     });
 
     await this.client.send(command);
     return this.getUrl(key);
+  }
+
+  async saveFromPath(filePath: string, key: string, options?: SaveOptions): Promise<string> {
+    const { size } = await fs.stat(filePath);
+    const body = createReadStream(filePath);
+    try {
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Body: body,
+          ContentLength: size,
+          ContentType: options?.contentType,
+          CacheControl: 'private, no-store',
+          Metadata: options?.metadata,
+        })
+      );
+      return this.getUrl(key);
+    } finally {
+      body.destroy();
+    }
   }
 
   async delete(key: string): Promise<void> {
@@ -63,8 +89,8 @@ export class S3StorageProvider implements StorageProvider {
       return `${this.publicUrl}/${key}`;
     }
     // URL padrão S3
-    const region = this.client.config.region as string;
-    return `https://${this.bucket}.s3.${region}.amazonaws.com/${key}`;
+    if (this.endpoint) return `${this.endpoint}/${this.bucket}/${key}`;
+    return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${key}`;
   }
 
   async getSignedUrl(key: string, expiresInSeconds: number = 3600): Promise<string> {

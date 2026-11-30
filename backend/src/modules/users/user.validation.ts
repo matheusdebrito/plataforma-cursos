@@ -5,10 +5,17 @@ import { z } from 'zod';
 export const updateProfileSchema = z.object({
   body: z
     .object({
-      name: z.string().max(150).optional(),
-      avatarUrl: z.string().url().optional().or(z.literal('')),
+      name: z.string().trim().max(150).optional(),
+      avatarUrl: z
+        .string()
+        .max(500)
+        .url()
+        .refine((value) => /^https?:\/\//i.test(value), 'URL inválida')
+        .or(z.literal(''))
+        .optional(),
     })
-    .refine((data) => data.name || data.avatarUrl !== undefined, {
+    .strict()
+    .refine((data) => data.name !== undefined || data.avatarUrl !== undefined, {
       message: 'Pelo menos um campo deve ser fornecido',
     }),
 });

@@ -1,10 +1,16 @@
 import { api } from './api';
-import type { Course, CourseFormData, PaginatedResponse } from '../types/course';
+import type {
+  Course,
+  CourseFormData,
+  PaginatedResponse,
+  CourseListParams,
+  DashboardSummary,
+} from '../types/course';
 import type { ApiResponse } from '../types/api';
 
 export const coursesService = {
   // GET /courses
-  list: (params?: { page?: number; limit?: number; shared?: boolean; search?: string }) =>
+  list: (params?: CourseListParams) =>
     api.get<ApiResponse<Course[]>>('/courses', { params }).then(
       (r) =>
         ({
@@ -12,6 +18,12 @@ export const coursesService = {
           meta: r.data.meta ?? { page: 1, limit: 10, total: 0, totalPages: 0 },
         }) satisfies PaginatedResponse<Course>
     ),
+
+  summary: () =>
+    api.get<ApiResponse<DashboardSummary>>('/courses/summary').then((r) => {
+      if (!r.data.data) throw new Error('Resumo de cursos indisponível');
+      return r.data.data;
+    }),
 
   // GET /courses/:id
   get: (id: string) =>

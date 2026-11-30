@@ -8,19 +8,19 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Iniciando seed...');
 
-  // Limpar dados existentes (apenas dev)
-  if (process.env.NODE_ENV === 'development') {
-    await prisma.lessonProgress.deleteMany();
-    await prisma.courseProgress.deleteMany();
-    await prisma.refreshToken.deleteMany();
-    await prisma.lesson.deleteMany();
-    await prisma.courseShare.deleteMany();
-    await prisma.course.deleteMany();
-    await prisma.user.deleteMany();
+  if (process.env.NODE_ENV !== 'development' || process.env['ALLOW_DEMO_SEED'] !== '1') {
+    throw new Error('Seed de demonstração bloqueado. Use somente banco descartável e opt-in explícito.');
   }
+  const adminSecret = process.env['SEED_ADMIN_PASSWORD'];
+  const demoSecret = process.env['SEED_DEMO_PASSWORD'];
+  if (!adminSecret || adminSecret.length < 12 || !demoSecret || demoSecret.length < 12) {
+    throw new Error('Defina senhas de demonstração distintas com pelo menos 12 caracteres.');
+  }
+  if (adminSecret === demoSecret) throw new Error('As senhas de demonstração devem ser distintas.');
+  // Nunca apagar registros existentes. Fixtures são opcionais e não devem ser usadas em produção.
 
   // Usuário admin
-  const adminPassword = await bcrypt.hash('admin123', 12);
+  const adminPassword = await bcrypt.hash(adminSecret, 12);
   const admin = await prisma.user.upsert({
     where: { login: 'admin' },
     update: {},
@@ -33,7 +33,7 @@ async function main() {
   console.log('✅ Admin criado:', admin.login);
 
   // Usuário demo
-  const demoPassword = await bcrypt.hash('demo123', 12);
+  const demoPassword = await bcrypt.hash(demoSecret, 12);
   const demo = await prisma.user.upsert({
     where: { login: 'demo' },
     update: {},
@@ -46,7 +46,8 @@ async function main() {
   console.log('✅ Demo criado:', demo.login);
 
   // Curso de exemplo
-  const course = await prisma.course.create({
+  const existing = await prisma.course.findFirst({ where: { ownerId: admin.id, title: 'Introdução ao TypeScript' }, include: { lessons: true } });
+  const course = existing ?? await prisma.course.create({
     data: {
       title: 'Introdução ao TypeScript',
       description: 'Curso completo de TypeScript do básico ao avançado',
@@ -86,8 +87,10 @@ async function main() {
   console.log('✅ Curso criado:', course.title, `(${course.lessons.length} aulas)`);
 
   // Compartilhar curso com demo
-  await prisma.courseShare.create({
-    data: {
+  await prisma.courseShare.upsert({
+    where: { courseId_userId: { courseId: course.id, userId: demo.id } },
+    update: {},
+    create: {
       courseId: course.id,
       userId: demo.id,
       permission: 'VIEW',

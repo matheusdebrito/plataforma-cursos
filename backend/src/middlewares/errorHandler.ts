@@ -6,7 +6,16 @@ import { Prisma } from '@prisma/client';
 import { AppError } from '../utils/helpers';
 import { isDevelopment } from '../config/env';
 
-export const errorHandler = (err: Error, req: Request, res: Response, _next: NextFunction): void => {
+export const errorHandler = (
+  err: Error,
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): void => {
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
   // Log do erro
   console.error(`[ERROR] ${req.method} ${req.path}`, {
     message: err.message,
@@ -29,7 +38,7 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
     res.status(400).json({
       success: false,
       error: 'Dados inválidos',
-      details: err.errors.map((e) => ({
+      details: err.issues.map((e) => ({
         field: e.path.join('.'),
         message: e.message,
       })),

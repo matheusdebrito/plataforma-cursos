@@ -29,21 +29,22 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const baseStyles = `
       inline-flex items-center justify-center gap-2
-      font-medium rounded-lg transition-all duration-fast
+      font-medium rounded-lg min-h-10 transition-all duration-fast
       focus:outline-none focus:ring-2 focus:ring-offset-2
       disabled:opacity-50 disabled:cursor-not-allowed
     `;
 
     const variantStyles = {
       primary:
-        'bg-primary text-primary-text hover:bg-primary-hover focus:ring-primary focus:ring-offset-bg-primary',
+        'bg-primary text-primary-on hover:bg-primary-hover focus:ring-primary focus:ring-offset-bg-primary',
       secondary:
         'bg-bg-secondary text-text-primary border border-border hover:bg-bg-tertiary focus:ring-border focus:ring-offset-bg-primary',
       outline:
         'bg-transparent text-primary border border-primary hover:bg-primary-light focus:ring-primary focus:ring-offset-bg-primary',
       ghost:
         'bg-transparent text-text-secondary hover:bg-bg-secondary hover:text-text-primary focus:ring-border focus:ring-offset-bg-primary',
-      danger: 'bg-error text-white hover:bg-red-600 focus:ring-error focus:ring-offset-bg-primary',
+      danger:
+        'bg-error text-error-on hover:opacity-90 focus:ring-error focus:ring-offset-bg-primary',
     };
 
     const sizeStyles = {

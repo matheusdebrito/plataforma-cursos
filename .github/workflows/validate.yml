@@ -1,0 +1,58 @@
+name: Validate
+on:
+  pull_request:
+  push:
+    branches: [main, "fix/**", "feature/**"]
+permissions:
+  contents: read
+jobs:
+  static-and-unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - if: matrix.project == 'backend'
+        run: npm run prisma:generate
+      - run: npm run typecheck
+        if: success() || failure()
+      - run: npm run lint
+        if: success() || failure()
+      - run: npm run format:check
+        id: format_check
+        if: success() || failure()
+      - run: npm test
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()
+      - name: Audit production dependencies
+        if: success() || failure()
+        run: npm audit --omit=dev --audit-level=high --json
+      - name: Audit all dependencies
+        if: success() || failure()
+        run: npm audit --audit-level=high --json
+  request-specs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run test:integration

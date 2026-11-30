@@ -1,8 +1,13 @@
 // Rate Limiting com express-rate-limit
 
 import rateLimit from 'express-rate-limit';
+import type { Request } from 'express';
 import { env } from '../config/env';
 
+export const isPositionRequest = (req: Request) =>
+  req.method === 'POST' &&
+  req.path.startsWith(`${env.API_PREFIX}/lessons/`) &&
+  /^\/lessons\/[^/]+\/progress$/.test(req.path.slice(env.API_PREFIX.length));
 
 // Rate limiter global
 export const globalRateLimiter = rateLimit({
@@ -14,10 +19,14 @@ export const globalRateLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  // Não contar requisições com erro 4xx (evita bloqueio por tentativas inválidas)
+  // Contar também requisições inválidas.
   skipFailedRequests: false,
   // Skip para health checks
-  skip: (req) => req.path === '/health',
+  skip: (req) =>
+    req.path === `${env.API_PREFIX}/health` ||
+    ((req.method === 'GET' || req.method === 'HEAD') &&
+      req.path.startsWith(`${env.API_PREFIX}/media/`)) ||
+    isPositionRequest(req),
 });
 
 // Rate limiter específico para auth (mais restritivo)
@@ -45,6 +54,7 @@ export const uploadRateLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown',
 });
 
 // Rate limiter para progress tracking (mais permissivo - chamado com debounce no frontend)

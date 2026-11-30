@@ -114,7 +114,7 @@ export class LessonService {
     // 2. Upload via storage abstraction
     let videoUrl: string | undefined;
     if (videoFile) {
-      videoUrl = await this.storage.save(videoFile.buffer, `videos/${courseId}/${uuidv4()}.mp4`);
+      videoUrl = await this.storage.saveFromPath(videoFile.path, `videos/${courseId}/${uuidv4()}.mp4`);
     }
     
     // 3. Cria via repository
@@ -209,14 +209,14 @@ router.use('/progress', authMiddleware, progressRoutes);
 ```typescript
 // SEMPRE use getStorageProvider()
 const storage = getStorageProvider();
-const url = await storage.save(fileBuffer, key, { contentType });
+const url = await storage.saveFromPath(tempFilePath, key, { contentType });
 ```
 
 ### Configuração por Ambiente
 | Ambiente | STORAGE_TYPE | Configuração |
 |----------|--------------|--------------|
-| Dev | `local` | `./uploads`, servido por Express static |
-| Prod Local | `local` | `/var/app/uploads`, Nginx serve `/uploads` |
+| Dev | `local` | `./uploads`, entregue pela API autenticada |
+| Prod Local | `local` | `/var/app/uploads`, Nginx encaminha API, nunca expõe uploads |
 | Prod Cloud | `s3` | S3/MinIO com credenciais no `.env` |
 
 ---
@@ -234,7 +234,7 @@ const url = await storage.save(fileBuffer, key, { contentType });
 ```tsx
 // ✅ CORRETO
 <div className="bg-bg-primary text-text-primary border-border">
-<button className="bg-primary text-primary-text hover:bg-primary-hover">
+<button className="bg-primary text-primary-on hover:bg-primary-hover">
 
 // ❌ ERRADO
 <div className="bg-white text-gray-900 border-gray-200">
@@ -284,7 +284,8 @@ tests/
 
 ### Comandos
 ```bash
-npm test           # Unit + Integration
+npm test           # Unit/contrato
+npm run test:integration # Backend: PostgreSQL descartável via Docker
 npm run test:watch # Watch mode
 npm run test:coverage # Com relatório
 ```
@@ -445,3 +446,9 @@ docs(api): update endpoints for lesson progress tracking
 > **Última atualização**: 2026-11-28  
 > **Versão**: 1.1.0 (com progress tracking)  
 > **Próxima revisão**: A cada release ou mudança arquitetural significativa
+
+## Continuidade obrigatória
+Leia docs/PROGRESSO.md, docs/ROADMAP.md, docs/DECISOES-TECNICAS.md, docs/VALIDACAO.md e AUDITORIA.md. Produto pessoal. Não executar migrações em banco persistente, merge ou deploy sem aprovação explícita. PR #2 é draft enquanto gates não forem executados. As referências originais são guia de produto, não autorização para reescrever a stack. Não usar seed em dados pessoais.
+
+### Gates obrigatórios de estabilização
+Usar Node 22 (>=22.12), npm ci com locks versionados, Prisma Client gerado antes do typecheck, lint, Prettier, unitários, build, request specs em banco efêmero, `npm audit --omit=dev --audit-level=high` e `npm audit --audit-level=high` nos dois workspaces. Não enfraquecer gates para aprovar CI; registrar o SHA e resultados reais. CI verde não substitui homologação visual, de storage ou produção. Não reintroduzir Storybook sem necessidade real.

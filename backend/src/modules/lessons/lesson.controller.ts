@@ -2,6 +2,7 @@
 
 import { Response } from 'express';
 import { lessonService } from './lesson.service';
+import { presentLesson, presentCourse } from '../media/media.presentation';
 import { asyncHandler } from '../../utils/helpers';
 import { AuthRequest } from '../../types/express';
 import { uploadVideo } from '../../middlewares/upload';
@@ -10,7 +11,7 @@ export const lessonController = {
   // GET /courses/:courseId/lessons
   list: asyncHandler(async (req: AuthRequest, res: Response) => {
     const lessons = await lessonService.list((req as any).params.courseId, (req as any).user.id);
-    res.json({ success: true, data: lessons });
+    res.json({ success: true, data: lessons.map(presentLesson) });
   }),
 
   // GET /courses/:courseId/lessons/:id
@@ -20,7 +21,10 @@ export const lessonController = {
       (req as any).params.id,
       (req as any).user.id
     );
-    res.json({ success: true, data: lesson });
+    res.json({
+      success: true,
+      data: presentLesson({ ...lesson, course: presentCourse(lesson.course) }),
+    });
   }),
 
   // POST /courses/:courseId/lessons
@@ -32,7 +36,7 @@ export const lessonController = {
       (req as any).body,
       videoFile
     );
-    res.status(201).json({ success: true, data: lesson });
+    res.status(201).json({ success: true, data: presentLesson(lesson) });
   }),
 
   // PUT /courses/:courseId/lessons/:id
@@ -45,7 +49,7 @@ export const lessonController = {
       (req as any).body,
       videoFile
     );
-    res.json({ success: true, data: lesson });
+    res.json({ success: true, data: presentLesson(lesson) });
   }),
 
   // DELETE /courses/:courseId/lessons/:id

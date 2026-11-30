@@ -8,3 +8,5 @@ export { LessonPlayerPage } from './LessonPlayerPage';
 export { CourseFormPage } from './CourseFormPage';
 export { LessonsManagerPage } from './LessonsManagerPage';
 export { ShareCoursePage } from './ShareCoursePage';
+
+export { CourseLibraryPage, CoursesManagerPage } from './CourseCollectionPage';

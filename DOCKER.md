@@ -649,3 +649,5 @@ volumes:
 - [ ] Backup automático do PostgreSQL configurado
 - [ ] Monitoramento (Prometheus/Grafana/Sentry)
 - [ ] Rate limiting ajustado para produção
+
+> Atualização PR #2: consulte docs/DECISOES-TECNICAS.md e docs/VALIDACAO.md para os contratos alterados e o estado de validação. Refresh por POST, mídia privada por GET /api/v1/media/lessons/:id e /api/v1/media/courses/:id (sessão HttpOnly + autorização), listagem com status/sort e GET /api/v1/courses/summary. Upload temporário e sem servir /uploads publicamente. A entrega está em draft, não homologada.

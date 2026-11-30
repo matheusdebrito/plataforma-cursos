@@ -61,6 +61,7 @@ export const CourseDetailPage = () => {
   }
 
   const progress = course.progress;
+  const resumeLesson = progress?.lastLesson?.id ?? course.lessons?.[0]?.id;
 
   return (
     <div className="space-y-6 p-4 lg:p-6">
@@ -102,7 +103,16 @@ export const CourseDetailPage = () => {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap gap-3 lg:flex-nowrap">
+        <div className="flex flex-wrap gap-3">
+          {resumeLesson && (
+            <Link
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-primary-on"
+              to={`/courses/${id}/lessons/${resumeLesson}`}
+            >
+              <Play size={18} />
+              {progress?.lastLesson ? 'Continuar estudando' : 'Começar curso'}
+            </Link>
+          )}
           {canEdit && (
             <>
               <Link to={`/courses/${id}/edit`}>
@@ -218,9 +228,7 @@ export const CourseDetailPage = () => {
                 key={lesson.id}
                 lesson={lesson}
                 index={index}
-                progress={(course as any).lessonsProgress?.find(
-                  (p: any) => p.lessonId === lesson.id
-                )}
+                progress={lesson.progress}
                 isCurrent={progress?.lastLesson?.id === lesson.id}
                 onClick={() => handleLessonClick(lesson.id)}
               />

@@ -58,7 +58,7 @@ export const userRepository = {
   async update(userId: string, data: { name?: string; avatarUrl?: string }): Promise<SafeUser> {
     return prisma.user.update({
       where: { id: userId },
-      data,
+      data: { name: data.name, avatarUrl: data.avatarUrl },
       select: {
         id: true,
         login: true,

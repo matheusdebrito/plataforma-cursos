@@ -1,7 +1,7 @@
 // Middleware de validação com Zod
 
 import { Request, Response, NextFunction } from 'express';
-import { AnyZodObject, ZodError } from 'zod';
+import { ZodError, type ZodObject } from 'zod';
 import { AppError } from '../utils/helpers';
 
 /**
@@ -9,7 +9,7 @@ import { AppError } from '../utils/helpers';
  * Valida body, query e params
  */
 export const validate =
-  (schema: AnyZodObject) =>
+  (schema: ZodObject) =>
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const parsed = await schema.parseAsync({
@@ -18,12 +18,18 @@ export const validate =
         params: req.params,
       });
       if (parsed['body'] !== undefined) req.body = parsed['body'];
-      if (parsed['query'] !== undefined) req.query = parsed['query'];
-      if (parsed['params'] !== undefined) req.params = parsed['params'];
+      if (parsed['query'] !== undefined) req.query = parsed['query'] as Request['query'];
+      if (parsed['params'] !== undefined) req.params = parsed['params'] as Request['params'];
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(
+          new AppError(
+            'Validação falhou',
+            400,
+            error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))
+          )
+        );
         return;
       }
       next(error);
@@ -34,14 +40,20 @@ export const validate =
  * Valida apenas body
  */
 export const validateBody =
-  (schema: AnyZodObject) =>
+  (schema: ZodObject) =>
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await schema.parseAsync(req.body);
+      req.body = await schema.parseAsync(req.body);
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(
+          new AppError(
+            'Validação falhou',
+            400,
+            error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))
+          )
+        );
         return;
       }
       next(error);
@@ -52,14 +64,20 @@ export const validateBody =
  * Valida apenas query params
  */
 export const validateQuery =
-  (schema: AnyZodObject) =>
+  (schema: ZodObject) =>
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await schema.parseAsync(req.query);
+      req.query = (await schema.parseAsync(req.query)) as Request['query'];
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(
+          new AppError(
+            'Validação falhou',
+            400,
+            error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))
+          )
+        );
         return;
       }
       next(error);
@@ -70,14 +88,20 @@ export const validateQuery =
  * Valida apenas route params
  */
 export const validateParams =
-  (schema: AnyZodObject) =>
+  (schema: ZodObject) =>
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await schema.parseAsync(req.params);
+      req.params = (await schema.parseAsync(req.params)) as Request['params'];
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(new AppError('Validação falhou', 400, error.errors));
+        next(
+          new AppError(
+            'Validação falhou',
+            400,
+            error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message }))
+          )
+        );
         return;
       }
       next(error);

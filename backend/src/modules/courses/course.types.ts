@@ -34,7 +34,7 @@ export interface CourseWithRelations extends Course {
     completedLessons: number;
     totalLessons: number;
     lastLesson: { id: string; title: string; orderIndex: number } | null;
-    lastWatchedAt: Date;
+    lastWatchedAt: Date | null;
   };
 }
 
@@ -61,4 +61,6 @@ export interface CourseListQuery {
   search?: string;
   shared?: boolean;
   isPublic?: boolean;
+  status?: 'not-started' | 'in-progress' | 'completed';
+  sort?: 'updated' | 'added' | 'title';
 }

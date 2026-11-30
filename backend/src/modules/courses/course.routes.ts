@@ -2,6 +2,8 @@
 
 import { Router } from 'express';
 import { courseController, courseUpload } from './course.controller';
+import { requireCourseEdit } from '../../middlewares/courseAccess';
+import { uploadRateLimiter } from '../../middlewares/rateLimiter';
 import { authMiddleware } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validation';
 import {
@@ -18,13 +20,27 @@ router.use(authMiddleware as any);
 
 // Listar cursos
 router.get('/', validate(listCoursesSchema), courseController.list);
+router.get('/summary', courseController.summary);
 
 // Criar curso
-router.post('/', courseUpload, validate(createCourseSchema), courseController.create);
+router.post(
+  '/',
+  uploadRateLimiter,
+  courseUpload,
+  validate(createCourseSchema),
+  courseController.create
+);
 
 // Rotas com :id
 router.get('/:id', validate(courseIdSchema), courseController.getById);
-router.put('/:id', courseUpload, validate(updateCourseSchema), courseController.update);
+router.put(
+  '/:id',
+  requireCourseEdit('id'),
+  uploadRateLimiter,
+  courseUpload,
+  validate(updateCourseSchema),
+  courseController.update
+);
 router.delete('/:id', validate(courseIdSchema), courseController.delete);
 
 // Compartilhamento

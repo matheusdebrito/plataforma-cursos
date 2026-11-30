@@ -8,6 +8,8 @@ export const routes = [
 
   // Protegidas
   { path: '/', component: 'DashboardPage', protected: true },
+  { path: '/courses', component: 'CourseLibraryPage', protected: true },
+  { path: '/manage/courses', component: 'CoursesManagerPage', protected: true },
   { path: '/courses/new', component: 'CourseFormPage', protected: true },
   { path: '/courses/:id', component: 'CourseDetailPage', protected: true },
   { path: '/courses/:id/edit', component: 'CourseFormPage', protected: true },
