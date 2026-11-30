@@ -93,7 +93,10 @@ export const lessonRepository = {
     const local = videoStorageType === 'LOCAL';
     const storage = getStorageProvider(local ? 'local' : 's3');
     const key = storageKeyFromUrl(videoUrl, storage.getUrl(''), 'videos', local);
-    if (!key) { console.warn('Vídeo antigo não reconhecido para limpeza'); return; }
+    if (!key) {
+      console.warn('Vídeo antigo não reconhecido para limpeza');
+      return;
+    }
     try {
       await storage.delete(key);
     } catch {

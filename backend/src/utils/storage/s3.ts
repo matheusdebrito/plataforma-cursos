@@ -62,11 +62,17 @@ export class S3StorageProvider implements StorageProvider {
     const { size } = await fs.stat(filePath);
     const body = createReadStream(filePath);
     try {
-      await this.client.send(new PutObjectCommand({
-        Bucket: this.bucket, Key: key, Body: body, ContentLength: size,
-        ContentType: options?.contentType, CacheControl: 'private, no-store',
-        Metadata: options?.metadata,
-      }));
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Body: body,
+          ContentLength: size,
+          ContentType: options?.contentType,
+          CacheControl: 'private, no-store',
+          Metadata: options?.metadata,
+        })
+      );
       return this.getUrl(key);
     } finally {
       body.destroy();

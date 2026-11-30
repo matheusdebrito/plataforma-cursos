@@ -27,7 +27,14 @@ export const authRepository = {
   },
 
   // Criar usuário
-  async create(data: { id: string; login: string; password: string; name?: string; tokenHash: string; expiresAt: Date }) {
+  async create(data: {
+    id: string;
+    login: string;
+    password: string;
+    name?: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }) {
     const passwordHash = await hashPassword(data.password);
     return prisma.user.create({
       data: {
@@ -96,7 +103,12 @@ export const authRepository = {
   },
 
   // Consome uma única vez e persiste o sucessor na mesma transação.
-  async rotateRefreshToken(userId: string, tokenHash: string, successorHash: string, expiresAt: Date) {
+  async rotateRefreshToken(
+    userId: string,
+    tokenHash: string,
+    successorHash: string,
+    expiresAt: Date
+  ) {
     return prisma.$transaction(async (tx) => {
       const now = new Date();
       const consumed = await tx.refreshToken.updateMany({

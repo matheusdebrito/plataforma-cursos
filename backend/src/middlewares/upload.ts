@@ -38,9 +38,10 @@ function validatedUpload(handler: RequestHandler, video = false): RequestHandler
     };
     const cleanup = () => {
       release();
-      if (req.file?.path) void fs.rm(req.file.path, { force: true }).catch(() => {
-        console.warn('Falha ao remover arquivo temporário de upload');
-      });
+      if (req.file?.path)
+        void fs.rm(req.file.path, { force: true }).catch(() => {
+          console.warn('Falha ao remover arquivo temporário de upload');
+        });
     };
     res.once('finish', cleanup);
     res.once('close', cleanup);
@@ -50,7 +51,10 @@ function validatedUpload(handler: RequestHandler, video = false): RequestHandler
         if (error) next(error);
         return;
       }
-      if (!req.file) { next(); return; }
+      if (!req.file) {
+        next();
+        return;
+      }
       const file = req.file;
       void (async () => {
         const handle = await fs.open(file.path, 'r');
@@ -64,7 +68,10 @@ function validatedUpload(handler: RequestHandler, video = false): RequestHandler
           await handle.close();
         }
         next();
-      })().catch((err) => { cleanup(); next(err); });
+      })().catch((err) => {
+        cleanup();
+        next(err);
+      });
     });
   };
 }
@@ -73,6 +80,13 @@ const configuredVideos = env.ALLOWED_VIDEO_TYPES.split(',').map((type) => type.t
 const configuredImages = env.ALLOWED_IMAGE_TYPES.split(',').map((type) => type.trim());
 const videoTypes = ALLOWED_VIDEO_TYPES.filter((type) => configuredVideos.includes(type));
 const imageTypes = ALLOWED_IMAGE_TYPES.filter((type) => configuredImages.includes(type));
-export const uploadVideo = validatedUpload(createUpload(Math.min(env.MAX_FILE_SIZE, MAX_FILE_SIZES.VIDEO), videoTypes).single('video'), true);
-export const uploadThumbnail = validatedUpload(createUpload(MAX_FILE_SIZES.IMAGE, imageTypes).single('thumbnail'));
-export const uploadAvatar = validatedUpload(createUpload(MAX_FILE_SIZES.AVATAR, imageTypes).single('avatar'));
+export const uploadVideo = validatedUpload(
+  createUpload(Math.min(env.MAX_FILE_SIZE, MAX_FILE_SIZES.VIDEO), videoTypes).single('video'),
+  true
+);
+export const uploadThumbnail = validatedUpload(
+  createUpload(MAX_FILE_SIZES.IMAGE, imageTypes).single('thumbnail')
+);
+export const uploadAvatar = validatedUpload(
+  createUpload(MAX_FILE_SIZES.AVATAR, imageTypes).single('avatar')
+);

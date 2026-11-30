@@ -1,7 +1,7 @@
 // Serializa gravações e conserva a última posição solicitada (inclusive zero).
 export function createPositionWriter(
   send: (seconds: number) => Promise<void>,
-  report: (status: 'saving' | 'saved' | 'error') => void,
+  report: (status: 'saving' | 'saved' | 'error') => void
 ) {
   let pending: number | undefined;
   let active: Promise<void> | undefined;
@@ -29,8 +29,12 @@ export function createPositionWriter(
         // Microtask: garante que active seja atribuída antes de drain começar.
         active = Promise.resolve().then(async () => {
           try {
-            do { await drain(); } while (pending !== undefined);
-          } finally { active = undefined; }
+            do {
+              await drain();
+            } while (pending !== undefined);
+          } finally {
+            active = undefined;
+          }
         });
       }
       return active;

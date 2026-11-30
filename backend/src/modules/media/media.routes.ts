@@ -32,13 +32,22 @@ function courseAccess(userId: string) {
 }
 
 const mimeByExt: Record<string, string> = {
-  '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
-  '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
 };
 
 async function sendMedia(
-  req: Request, res: Response, next: NextFunction, url: string,
-  kind: 'videos' | 'thumbnails', storageType: 'local' | 's3'
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  url: string,
+  kind: 'videos' | 'thumbnails',
+  storageType: 'local' | 's3'
 ) {
   const storage = getStorageProvider(storageType);
   const key = storageKeyFromUrl(url, storage.getUrl(''), kind, storageType === 'local');
@@ -58,12 +67,24 @@ async function sendMedia(
       throw new AppError('Arquivo não encontrado', 404);
     }
     res.type(mime);
-    res.sendFile(filePath, { acceptRanges: true, cacheControl: false, dotfiles: 'deny' }, (error) => {
-      if (!error || res.destroyed) return;
-      if (res.headersSent) { next(error); return; }
-      const status = (error as Error & { statusCode?: number }).statusCode;
-      next(new AppError(status === 416 ? 'Intervalo inválido' : 'Não foi possível acessar o arquivo', status === 416 ? 416 : 404));
-    });
+    res.sendFile(
+      filePath,
+      { acceptRanges: true, cacheControl: false, dotfiles: 'deny' },
+      (error) => {
+        if (!error || res.destroyed) return;
+        if (res.headersSent) {
+          next(error);
+          return;
+        }
+        const status = (error as Error & { statusCode?: number }).statusCode;
+        next(
+          new AppError(
+            status === 416 ? 'Intervalo inválido' : 'Não foi possível acessar o arquivo',
+            status === 416 ? 416 : 404
+          )
+        );
+      }
+    );
     return;
   }
   // S3/MinIO exige bucket privado e endpoint acessível ao navegador.
@@ -72,31 +93,46 @@ async function sendMedia(
   res.redirect(307, await storage.getSignedUrl(key, 300));
 }
 
-media.get('/lessons/:id', asyncHandler(async (req, res, next) => {
-  const userId = await requireMediaUser(req);
-  const id = req.params['id'];
-  if (!id || !isValidUUID(id)) throw new AppError('Aula não encontrada', 404);
-  const lesson = await prisma.lesson.findFirst({
-    where: { id, course: courseAccess(userId) },
-    select: { videoUrl: true, videoStorageType: true },
-  });
-  if (!lesson?.videoUrl) throw new AppError('Arquivo não encontrado', 404);
-  await sendMedia(req, res, next, lesson.videoUrl, 'videos', lesson.videoStorageType === 'LOCAL' ? 'local' : 's3');
-}));
+media.get(
+  '/lessons/:id',
+  asyncHandler(async (req, res, next) => {
+    const userId = await requireMediaUser(req);
+    const id = req.params['id'];
+    if (!id || !isValidUUID(id)) throw new AppError('Aula não encontrada', 404);
+    const lesson = await prisma.lesson.findFirst({
+      where: { id, course: courseAccess(userId) },
+      select: { videoUrl: true, videoStorageType: true },
+    });
+    if (!lesson?.videoUrl) throw new AppError('Arquivo não encontrado', 404);
+    await sendMedia(
+      req,
+      res,
+      next,
+      lesson.videoUrl,
+      'videos',
+      lesson.videoStorageType === 'LOCAL' ? 'local' : 's3'
+    );
+  })
+);
 
-media.get('/courses/:id', asyncHandler(async (req, res, next) => {
-  const userId = await requireMediaUser(req);
-  const id = req.params['id'];
-  if (!id || !isValidUUID(id)) throw new AppError('Curso não encontrado', 404);
-  const course = await prisma.course.findFirst({
-    where: { id, ...courseAccess(userId) },
-    select: { thumbnailUrl: true },
-  });
-  if (!course?.thumbnailUrl) throw new AppError('Arquivo não encontrado', 404);
-  // Capas legadas não guardam o tipo; testar referência local primeiro.
-  const local = getStorageProvider('local');
-  const type = storageKeyFromUrl(course.thumbnailUrl, local.getUrl(''), 'thumbnails', true) ? 'local' : env.STORAGE_TYPE;
-  await sendMedia(req, res, next, course.thumbnailUrl, 'thumbnails', type);
-}));
+media.get(
+  '/courses/:id',
+  asyncHandler(async (req, res, next) => {
+    const userId = await requireMediaUser(req);
+    const id = req.params['id'];
+    if (!id || !isValidUUID(id)) throw new AppError('Curso não encontrado', 404);
+    const course = await prisma.course.findFirst({
+      where: { id, ...courseAccess(userId) },
+      select: { thumbnailUrl: true },
+    });
+    if (!course?.thumbnailUrl) throw new AppError('Arquivo não encontrado', 404);
+    // Capas legadas não guardam o tipo; testar referência local primeiro.
+    const local = getStorageProvider('local');
+    const type = storageKeyFromUrl(course.thumbnailUrl, local.getUrl(''), 'thumbnails', true)
+      ? 'local'
+      : env.STORAGE_TYPE;
+    await sendMedia(req, res, next, course.thumbnailUrl, 'thumbnails', type);
+  })
+);
 
 export { media as mediaRoutes };

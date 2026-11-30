@@ -28,13 +28,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const update = () => { if (!localStorage.getItem('theme')) setThemeState(media.matches ? 'dark' : 'light'); };
+    const update = () => {
+      if (!localStorage.getItem('theme')) setThemeState(media.matches ? 'dark' : 'light');
+    };
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const setTheme = (next: Theme) => { localStorage.setItem('theme', next); setThemeState(next); };
+  const setTheme = (next: Theme) => {
+    localStorage.setItem('theme', next);
+    setThemeState(next);
+  };
   const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light');
-  return <ThemeContext.Provider value={{ theme, resolvedTheme: theme, setTheme, toggleTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme, resolvedTheme: theme, setTheme, toggleTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 export const useTheme = () => {
   const context = useContext(ThemeContext);

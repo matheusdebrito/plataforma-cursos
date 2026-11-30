@@ -110,6 +110,9 @@ export interface DashboardSummary {
     id: string;
     title: string;
     thumbnailUrl?: string | null;
-    progress: Pick<CourseProgress, 'completedLessons' | 'totalLessons' | 'progressPercent' | 'lastLesson' | 'lastWatchedAt'>;
+    progress: Pick<
+      CourseProgress,
+      'completedLessons' | 'totalLessons' | 'progressPercent' | 'lastLesson' | 'lastWatchedAt'
+    >;
   }>;
 }

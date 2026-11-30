@@ -15,7 +15,10 @@ function mediaUrl(kind: 'lessons' | 'courses', id: string, updatedAt: Date) {
 }
 
 export function presentLesson<T extends LessonMedia>(lesson: T) {
-  return { ...lesson, videoUrl: lesson.videoUrl ? mediaUrl('lessons', lesson.id, lesson.updatedAt) : '' };
+  return {
+    ...lesson,
+    videoUrl: lesson.videoUrl ? mediaUrl('lessons', lesson.id, lesson.updatedAt) : '',
+  };
 }
 
 export function presentCourse<T extends CourseMedia>(course: T) {

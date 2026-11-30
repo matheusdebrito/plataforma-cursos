@@ -3,7 +3,6 @@
 import rateLimit from 'express-rate-limit';
 import { env } from '../config/env';
 
-
 // Rate limiter global
 export const globalRateLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
@@ -17,9 +16,13 @@ export const globalRateLimiter = rateLimit({
   // Não contar requisições com erro 4xx (evita bloqueio por tentativas inválidas)
   skipFailedRequests: false,
   // Skip para health checks
-  skip: (req) => req.path === `${env.API_PREFIX}/health` ||
-    ((req.method === 'GET' || req.method === 'HEAD') && req.path.startsWith(`${env.API_PREFIX}/media/`)) ||
-    (req.method === 'POST' && req.path.startsWith(`${env.API_PREFIX}/lessons/`) && /^\/lessons\/[^/]+\/progress$/.test(req.path.slice(env.API_PREFIX.length))),
+  skip: (req) =>
+    req.path === `${env.API_PREFIX}/health` ||
+    ((req.method === 'GET' || req.method === 'HEAD') &&
+      req.path.startsWith(`${env.API_PREFIX}/media/`)) ||
+    (req.method === 'POST' &&
+      req.path.startsWith(`${env.API_PREFIX}/lessons/`) &&
+      /^\/lessons\/[^/]+\/progress$/.test(req.path.slice(env.API_PREFIX.length))),
 });
 
 // Rate limiter específico para auth (mais restritivo)

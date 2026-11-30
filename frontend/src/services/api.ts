@@ -24,14 +24,19 @@ export function sessionBoundary() {
   return { version: sessionVersion, marker: localStorage.getItem(SESSION_KEY) };
 }
 export function sameSession(boundary: ReturnType<typeof sessionBoundary>) {
-  return boundary.version === sessionVersion && boundary.marker === localStorage.getItem(SESSION_KEY);
+  return (
+    boundary.version === sessionVersion && boundary.marker === localStorage.getItem(SESSION_KEY)
+  );
 }
 
 // Login, cadastro e logout são fronteiras de sessão.
 export function replaceSession(token: string | null) {
   sessionVersion += 1;
   refreshInFlight = undefined;
-  localStorage.setItem(SESSION_KEY, globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random());
+  localStorage.setItem(
+    SESSION_KEY,
+    globalThis.crypto?.randomUUID?.() ?? String(Date.now()) + Math.random()
+  );
   writeToken(token);
 }
 
@@ -76,7 +81,7 @@ api.interceptors.request.use((config: SessionRequest) => {
   config._boundary = sessionBoundary();
   const token = localStorage.getItem('accessToken');
   config._sentToken = token;
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  if (token) config.headers.set('Authorization', `***;
   else config.headers.delete('Authorization');
   return config;
 });
@@ -90,9 +95,16 @@ api.interceptors.response.use(
   async (error: unknown) => {
     if (!axios.isAxiosError(error)) throw error;
     const request = error.config as SessionRequest | undefined;
-    if (!request || !request._boundary || !sameSession(request._boundary) ||
-        error.response?.status !== 401 || request._retry ||
-        noRefresh.has(request.url ?? '') || !request._sentToken) throw error;
+    if (
+      !request ||
+      !request._boundary ||
+      !sameSession(request._boundary) ||
+      error.response?.status !== 401 ||
+      request._retry ||
+      noRefresh.has(request.url ?? '') ||
+      !request._sentToken
+    )
+      throw error;
 
     request._retry = true;
     const boundary = request._boundary;

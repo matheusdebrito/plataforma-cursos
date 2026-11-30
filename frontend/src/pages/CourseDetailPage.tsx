@@ -104,7 +104,15 @@ export const CourseDetailPage = () => {
 
         {/* Actions */}
         <div className="flex flex-wrap gap-3">
-          {resumeLesson && <Link className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-primary-on" to={`/courses/${id}/lessons/${resumeLesson}`}><Play size={18} />{progress?.lastLesson ? 'Continuar estudando' : 'Começar curso'}</Link>}
+          {resumeLesson && (
+            <Link
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-primary-on"
+              to={`/courses/${id}/lessons/${resumeLesson}`}
+            >
+              <Play size={18} />
+              {progress?.lastLesson ? 'Continuar estudando' : 'Começar curso'}
+            </Link>
+          )}
           {canEdit && (
             <>
               <Link to={`/courses/${id}/edit`}>

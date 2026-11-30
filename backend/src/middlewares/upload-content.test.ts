@@ -7,7 +7,12 @@ describe('Assinatura binária de upload', () => {
   });
   it('aceita cabeçalhos de formatos suportados', () => {
     expect(matchesMediaSignature(Buffer.from([0xff, 0xd8, 0xff, 0xe0]), 'image/jpeg')).toBe(true);
-    expect(matchesMediaSignature(Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]), 'video/mp4')).toBe(true);
+    expect(
+      matchesMediaSignature(
+        Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]),
+        'video/mp4'
+      )
+    ).toBe(true);
     expect(matchesMediaSignature(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), 'video/webm')).toBe(true);
   });
   it('não aceita imagem com MIME de vídeo', () => {

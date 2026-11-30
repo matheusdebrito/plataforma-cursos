@@ -10,7 +10,12 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: { login: string; password: string }) => Promise<void>;
-  register: (data: { login: string; password: string; confirmPassword: string; name?: string }) => Promise<void>;
+  register: (data: {
+    login: string;
+    password: string;
+    confirmPassword: string;
+    name?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   refreshToken: () => Promise<void>;
   updateProfile: (data: { name?: string; avatarUrl?: string }) => Promise<void>;
@@ -72,7 +77,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (active) setIsLoading(false);
     };
     void init();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (credentials: { login: string; password: string }) => {
@@ -84,7 +91,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(userData);
   };
 
-  const register = async (data: { login: string; password: string; confirmPassword: string; name?: string }) => {
+  const register = async (data: {
+    login: string;
+    password: string;
+    confirmPassword: string;
+    name?: string;
+  }) => {
     const { user: userData, accessToken: token } = await authService.register(data);
     await queryClient.cancelQueries();
     queryClient.clear();

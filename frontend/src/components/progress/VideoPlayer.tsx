@@ -19,7 +19,13 @@ interface VideoPlayerProps {
 
 type LocalPosition = { seconds: number; at: number };
 
-export function VideoPlayer({ lessonId, videoUrl, initialProgress, onEnded, className }: VideoPlayerProps) {
+export function VideoPlayer({
+  lessonId,
+  videoUrl,
+  initialProgress,
+  onEnded,
+  className,
+}: VideoPlayerProps) {
   const video = useRef<HTMLVideoElement>(null);
   const { user } = useAuth();
   const key = 'cursos:position:' + (user?.id ?? '') + ':' + lessonId;
@@ -36,14 +42,21 @@ export function VideoPlayer({ lessonId, videoUrl, initialProgress, onEnded, clas
   const writer = useRef<ReturnType<typeof createPositionWriter> | null>(null);
 
   if (!writer.current) {
-    writer.current = createPositionWriter(async (seconds) => {
-      if (!user?.id || !sameSession(boundary.current)) throw new Error('Sessão alterada');
-      await mutateAsync({ lessonId, watchedSeconds: seconds });
-      try {
-        const stored = JSON.parse(localStorage.getItem(key) || 'null') as LocalPosition | null;
-        if (stored?.seconds === seconds) localStorage.removeItem(key);
-      } catch { /* a posição no servidor já está salva */ }
-    }, (next) => { if (mounted.current) setStatus(next); });
+    writer.current = createPositionWriter(
+      async (seconds) => {
+        if (!user?.id || !sameSession(boundary.current)) throw new Error('Sessão alterada');
+        await mutateAsync({ lessonId, watchedSeconds: seconds });
+        try {
+          const stored = JSON.parse(localStorage.getItem(key) || 'null') as LocalPosition | null;
+          if (stored?.seconds === seconds) localStorage.removeItem(key);
+        } catch {
+          /* a posição no servidor já está salva */
+        }
+      },
+      (next) => {
+        if (mounted.current) setStatus(next);
+      }
+    );
   }
 
   const submit = () => {
@@ -73,10 +86,17 @@ export function VideoPlayer({ lessonId, videoUrl, initialProgress, onEnded, clas
     try {
       const stored = JSON.parse(localStorage.getItem(key) || 'null') as LocalPosition | null;
       const serverAt = initialProgress ? Date.parse(initialProgress.updatedAt) : 0;
-      if (stored && Number.isFinite(stored.seconds) && stored.seconds >= 0 && stored.at > serverAt) {
+      if (
+        stored &&
+        Number.isFinite(stored.seconds) &&
+        stored.seconds >= 0 &&
+        stored.at > serverAt
+      ) {
         seconds = stored.seconds;
       }
-    } catch { /* fallback para a posição persistida no servidor */ }
+    } catch {
+      /* fallback para a posição persistida no servidor */
+    }
     el.currentTime = Math.min(Math.max(0, seconds), el.duration);
     el.playbackRate = speed;
     setReady(true);
@@ -84,49 +104,135 @@ export function VideoPlayer({ lessonId, videoUrl, initialProgress, onEnded, clas
 
   function remember(flush = false) {
     const el = video.current;
-    if (!el || !restored.current || !Number.isFinite(el.currentTime) || !sameSession(boundary.current)) return;
+    if (
+      !el ||
+      !restored.current ||
+      !Number.isFinite(el.currentTime) ||
+      !sameSession(boundary.current)
+    )
+      return;
     const seconds = Math.floor(el.currentTime);
     if (latest.current !== seconds) {
       latest.current = seconds;
-      try { localStorage.setItem(key, JSON.stringify({ seconds, at: Date.now() })); } catch { /* servidor permanece disponível */ }
+      try {
+        localStorage.setItem(key, JSON.stringify({ seconds, at: Date.now() }));
+      } catch {
+        /* servidor permanece disponível */
+      }
     }
     if (flush || Date.now() - lastRequest.current >= 15000) submit();
   }
 
   const seek = (offset: number) => {
     const el = video.current;
-    if (el && Number.isFinite(el.duration)) el.currentTime = Math.max(0, Math.min(el.duration, el.currentTime + offset));
+    if (el && Number.isFinite(el.duration))
+      el.currentTime = Math.max(0, Math.min(el.duration, el.currentTime + offset));
   };
 
-  if (!videoUrl) return <div className="flex aspect-video items-center justify-center rounded-xl bg-bg-tertiary p-4 text-text-muted">Vídeo não disponível.</div>;
+  if (!videoUrl)
+    return (
+      <div className="flex aspect-video items-center justify-center rounded-xl bg-bg-tertiary p-4 text-text-muted">
+        Vídeo não disponível.
+      </div>
+    );
 
   return (
     <div className={clsx('space-y-3', className)}>
-      <video ref={video} src={videoUrl} controls playsInline preload="metadata" aria-label="Vídeo da aula"
+      <video
+        ref={video}
+        src={videoUrl}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label="Vídeo da aula"
         className="aspect-video w-full rounded-xl bg-black object-contain"
         onLoadedMetadata={restore}
         onTimeUpdate={() => remember()}
         onPause={() => remember(true)}
         onSeeked={() => remember(true)}
-        onEnded={() => { remember(true); onEnded?.(); }}
-        onError={() => { setMediaError(true); setReady(false); }}
-        onRateChange={() => { if (video.current) setSpeed(video.current.playbackRate); }}
+        onEnded={() => {
+          remember(true);
+          onEnded?.();
+        }}
+        onError={() => {
+          setMediaError(true);
+          setReady(false);
+        }}
+        onRateChange={() => {
+          if (video.current) setSpeed(video.current.playbackRate);
+        }}
       />
-      {mediaError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-error bg-error-light p-3 text-sm text-error">
-        <span>Não foi possível carregar o vídeo. Verifique o arquivo e a sessão.</span>
-        <Button size="sm" variant="secondary" onClick={() => { restored.current = false; setMediaError(false); video.current?.load(); }}>Tentar novamente</Button>
-      </div>}
+      {mediaError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-error bg-error-light p-3 text-sm text-error"
+        >
+          <span>Não foi possível carregar o vídeo. Verifique o arquivo e a sessão.</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              restored.current = false;
+              setMediaError(false);
+              video.current?.load();
+            }}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-secondary p-3">
-        <Button size="sm" variant="secondary" disabled={!ready} onClick={() => seek(-10)} leftIcon={<RotateCcw size={15} />}>10 s</Button>
-        <Button size="sm" variant="secondary" disabled={!ready} onClick={() => seek(10)} leftIcon={<RotateCw size={15} />}>10 s</Button>
-        <label className="flex items-center gap-2 text-sm text-text-secondary">Velocidade
-          <select disabled={!ready} className="rounded-lg border border-border bg-bg-primary p-2 text-text-primary" value={speed}
-            onChange={(event) => { const value = Number(event.target.value); setSpeed(value); if (video.current) video.current.playbackRate = value; }}>
-            {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => <option key={value} value={value}>{value}×</option>)}
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!ready}
+          onClick={() => seek(-10)}
+          leftIcon={<RotateCcw size={15} />}
+        >
+          10 s
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!ready}
+          onClick={() => seek(10)}
+          leftIcon={<RotateCw size={15} />}
+        >
+          10 s
+        </Button>
+        <label className="flex items-center gap-2 text-sm text-text-secondary">
+          Velocidade
+          <select
+            disabled={!ready}
+            className="rounded-lg border border-border bg-bg-primary p-2 text-text-primary"
+            value={speed}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              setSpeed(value);
+              if (video.current) video.current.playbackRate = value;
+            }}
+          >
+            {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => (
+              <option key={value} value={value}>
+                {value}×
+              </option>
+            ))}
           </select>
         </label>
-        <span role="status" className="ml-auto text-xs text-text-muted">{status === 'saving' ? 'Salvando posição…' : status === 'saved' ? 'Posição salva' : status === 'error' ? 'Não foi possível sincronizar' : 'Salvamento automático'}</span>
-        {status === 'error' && <Button size="sm" variant="ghost" onClick={submit}>Tentar salvar</Button>}
+        <span role="status" className="ml-auto text-xs text-text-muted">
+          {status === 'saving'
+            ? 'Salvando posição…'
+            : status === 'saved'
+              ? 'Posição salva'
+              : status === 'error'
+                ? 'Não foi possível sincronizar'
+                : 'Salvamento automático'}
+        </span>
+        {status === 'error' && (
+          <Button size="sm" variant="ghost" onClick={submit}>
+            Tentar salvar
+          </Button>
+        )}
       </div>
     </div>
   );

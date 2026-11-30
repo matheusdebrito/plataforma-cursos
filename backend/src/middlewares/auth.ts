@@ -5,7 +5,6 @@ import jwt from 'jsonwebtoken';
 import { jwtService } from '../config/jwt';
 import { AppError } from '../utils/helpers';
 
-
 /**
  * Middleware obrigatório - exige token válido
  * Usa em todas as rotas protegidas
@@ -49,5 +48,3 @@ export const authMiddleware = async (
     return;
   }
 };
-
-

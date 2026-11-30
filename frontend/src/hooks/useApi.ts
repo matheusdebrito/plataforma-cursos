@@ -31,10 +31,11 @@ export const useCourses = (params?: CourseListParams) =>
     queryFn: () => coursesService.list(params),
   });
 
-export const useDashboardSummary = () => useQuery({
-  queryKey: [...queryKeys.courses, 'summary'],
-  queryFn: coursesService.summary,
-});
+export const useDashboardSummary = () =>
+  useQuery({
+    queryKey: [...queryKeys.courses, 'summary'],
+    queryFn: coursesService.summary,
+  });
 
 export const useCourse = (id: string) =>
   useQuery({

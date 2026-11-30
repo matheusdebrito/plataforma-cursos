@@ -62,7 +62,6 @@ export const sanitizeFileName = (name: string): string =>
     .replace(/[^a-zA-Z0-9.-]/g, '_')
     .substring(0, 100);
 
-
 // ==========================================
 // IDs
 // ==========================================

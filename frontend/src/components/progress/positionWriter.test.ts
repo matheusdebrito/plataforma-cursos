@@ -4,8 +4,12 @@ import { createPositionWriter } from './positionWriter';
 describe('gravação de posição de vídeo', () => {
   it('serializa gravações e preserva a última posição, mesmo ao voltar para zero', async () => {
     let release!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    const send = vi.fn(async (value: number) => { if (value === 12) await gate; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const send = vi.fn(async (value: number) => {
+      if (value === 12) await gate;
+    });
     const writer = createPositionWriter(send, vi.fn());
     const first = writer.submit(12);
     await Promise.resolve();

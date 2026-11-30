@@ -6,8 +6,16 @@ import { Prisma } from '@prisma/client';
 import { AppError } from '../utils/helpers';
 import { isDevelopment } from '../config/env';
 
-export const errorHandler = (err: Error, req: Request, res: Response, _next: NextFunction): void => {
-  if (res.headersSent) { _next(err); return; }
+export const errorHandler = (
+  err: Error,
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): void => {
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
   // Log do erro
   console.error(`[ERROR] ${req.method} ${req.path}`, {
     message: err.message,

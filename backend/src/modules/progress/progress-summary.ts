@@ -1,7 +1,11 @@
 // As contagens são derivadas das aulas atuais, não de um agregado obsoleto.
-export function summarizeProgress(lessons: readonly { progresses: readonly { completed: boolean }[] }[]) {
+export function summarizeProgress(
+  lessons: readonly { progresses: readonly { completed: boolean }[] }[]
+) {
   const totalLessons = lessons.length;
-  const completedLessons = lessons.filter((lesson) => lesson.progresses.some((p) => p.completed)).length;
+  const completedLessons = lessons.filter((lesson) =>
+    lesson.progresses.some((p) => p.completed)
+  ).length;
   return {
     totalLessons,
     completedLessons,

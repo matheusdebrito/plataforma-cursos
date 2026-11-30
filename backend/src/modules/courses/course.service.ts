@@ -63,11 +63,16 @@ export class CourseService {
       throw new AppError('Sem permissão para editar este curso', 403);
     }
 
-    if (!thumbnailFile && Object.keys(data).length === 0) throw new AppError('Informe ao menos um campo', 400);
+    if (!thumbnailFile && Object.keys(data).length === 0)
+      throw new AppError('Informe ao menos um campo', 400);
     const { removeThumbnail, ...courseData } = data;
     const oldCourse = await courseRepository.findById(courseId, userId);
     if (!oldCourse) throw new AppError('Curso não encontrado', 404);
-    if (!oldCourse.isOwner && courseData.isPublic !== undefined && courseData.isPublic !== oldCourse.isPublic) {
+    if (
+      !oldCourse.isOwner &&
+      courseData.isPublic !== undefined &&
+      courseData.isPublic !== oldCourse.isPublic
+    ) {
       throw new AppError('Apenas o dono pode alterar a visibilidade', 403);
     }
     let thumbnailUrl: string | null | undefined;
@@ -81,7 +86,11 @@ export class CourseService {
     }
     // Só remover o objeto anterior quando o banco confirmar a nova referência.
     const updated = await courseRepository.update(courseId, { ...courseData, thumbnailUrl });
-    if (thumbnailUrl !== undefined && oldCourse.thumbnailUrl && oldCourse.thumbnailUrl !== thumbnailUrl) {
+    if (
+      thumbnailUrl !== undefined &&
+      oldCourse.thumbnailUrl &&
+      oldCourse.thumbnailUrl !== thumbnailUrl
+    ) {
       await courseRepository.deleteThumbnail(oldCourse.thumbnailUrl);
     }
     return updated;

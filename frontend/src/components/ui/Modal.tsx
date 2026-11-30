@@ -104,7 +104,7 @@ export const Modal = ({
     <div
       ref={modalRef}
       className={clsx(
-        'relative z-[var(--z-modal)] w-full max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-bg-primary shadow-xl',
+        'relative z-[var(--z-modal)] max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-xl bg-bg-primary shadow-xl',
         'animate-slide-up',
         sizeStyles[size]
       )}
@@ -144,8 +144,12 @@ export const Modal = ({
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/50 p-4"
-      onMouseDown={(event) => { if (closeOnOverlayClick && event.target === event.currentTarget) onClose(); }}>
+    <div
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/50 p-4"
+      onMouseDown={(event) => {
+        if (closeOnOverlayClick && event.target === event.currentTarget) onClose();
+      }}
+    >
       {modalContent}
     </div>,
     document.body

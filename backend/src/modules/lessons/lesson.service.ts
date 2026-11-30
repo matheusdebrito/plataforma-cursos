@@ -87,7 +87,8 @@ export class LessonService {
       throw new AppError('Sem permissão para editar esta aula', 403);
     }
 
-    if (!videoFile && Object.keys(data).length === 0) throw new AppError('Informe ao menos um campo', 400);
+    if (!videoFile && Object.keys(data).length === 0)
+      throw new AppError('Informe ao menos um campo', 400);
     let videoUrl: string | undefined;
     let videoStorageType: 'LOCAL' | 'S3' | undefined;
 
@@ -100,7 +101,9 @@ export class LessonService {
     }
 
     const updated = await lessonRepository.update(lessonId, {
-      ...data, videoUrl, videoStorageType,
+      ...data,
+      videoUrl,
+      videoStorageType,
       ...(videoFile ? { durationSeconds: null } : {}),
     });
     if (videoUrl && lesson.videoUrl && videoUrl !== lesson.videoUrl) {
@@ -122,7 +125,8 @@ export class LessonService {
     }
 
     const deleted = await lessonRepository.delete(lessonId);
-    if (lesson.videoUrl) await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
+    if (lesson.videoUrl)
+      await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
     return deleted;
   }
 
@@ -136,7 +140,10 @@ export class LessonService {
     // Verifica se todas as aulas pertencem ao curso
     const lessonIds = data.lessons.map((l) => l.id);
     const positions = data.lessons.map((l) => l.orderIndex);
-    if (new Set(lessonIds).size !== lessonIds.length || new Set(positions).size !== positions.length) {
+    if (
+      new Set(lessonIds).size !== lessonIds.length ||
+      new Set(positions).size !== positions.length
+    ) {
       throw new AppError('Aulas e posições não podem se repetir na reordenação', 400);
     }
     const lessons = await lessonRepository.findByCourse(courseId);

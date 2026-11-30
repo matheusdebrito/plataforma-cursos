@@ -22,7 +22,10 @@ export class AuthService {
     const id = randomUUID();
     const tokens = await jwtService.generateTokens(id, data.login);
     const user = await authRepository.create({
-      id, login: data.login, password: data.password, name: data.name,
+      id,
+      login: data.login,
+      password: data.password,
+      name: data.name,
       tokenHash: jwtService.hashRefreshToken(tokens.refreshToken),
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
@@ -38,18 +41,18 @@ export class AuthService {
     if (!userFull) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     const { verifyPassword } = await import('../../utils/helpers');
     const valid = await verifyPassword(data.password, userFull.passwordHash);
     if (!valid) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     const user = await authRepository.findById(userFull.id);
     if (!user) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     // Gera tokens
     const tokens = await jwtService.generateTokens(user.id, user.login);
     const refreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
@@ -65,24 +68,24 @@ export class AuthService {
     const tokenHash = jwtService.hashRefreshToken(refreshToken);
 
     const stored = await authRepository.findRefreshToken(tokenHash);
- 
+
     if (!stored) {
       // Token desconhecido: possível reuso/roubo. Não conseguimos identificar o usuário.
       throw new AppError('Refresh token inválido', 401);
     }
- 
+
     // Reuse detection: token já revogado foi reutilizado => possível roubo.
     // Revoga todos os tokens do usuário e força novo login.
     if (stored.revokedAt) {
       await authRepository.revokeAllUserTokens(stored.userId);
       throw new AppError('Refresh token reutilizado. Faça login novamente.', 401);
     }
- 
+
     if (stored.expiresAt < new Date()) {
       await authRepository.revokeRefreshToken(tokenHash);
       throw new AppError('Refresh token expirado', 401);
     }
- 
+
     const user = await authRepository.findById(stored.userId);
     if (!user) throw new AppError('Sessão inválida', 401);
 
@@ -90,7 +93,10 @@ export class AuthService {
     const newRefreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
     const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const rotated = await authRepository.rotateRefreshToken(
-      user.id, tokenHash, newRefreshTokenHash, newExpiresAt
+      user.id,
+      tokenHash,
+      newRefreshTokenHash,
+      newExpiresAt
     );
     if (!rotated) throw new AppError('Refresh token já consumido ou expirado', 401);
 

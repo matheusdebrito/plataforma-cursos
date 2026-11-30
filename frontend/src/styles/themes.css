@@ -2,38 +2,38 @@
 .dark {
   /* === Cores Base === */
   --color-bg-primary: #101217;
-  --color-bg-secondary: #191D25;
-  --color-bg-sidebar: #14171E;
+  --color-bg-secondary: #191d25;
+  --color-bg-sidebar: #14171e;
   --color-accent-on: #141126;
   --color-error-on: #351014;
   --color-bg-tertiary: #232936;
-  --color-bg-inverse: #F2F4F8;
+  --color-bg-inverse: #f2f4f8;
 
-  --color-text-primary: #F2F4F8;
-  --color-text-secondary: #D4DAE3;
-  --color-text-muted: #AAB4C4;
+  --color-text-primary: #f2f4f8;
+  --color-text-secondary: #d4dae3;
+  --color-text-muted: #aab4c4;
   --color-text-inverse: #101217;
 
   --color-border: #303746;
-  --color-border-focus: #BBB4FF;
-  --color-border-error: #FF8C92;
+  --color-border-focus: #bbb4ff;
+  --color-border-error: #ff8c92;
 
   /* === Accent === */
-  --color-accent: #9B91FF;
-  --color-accent-hover: #B4ACFF;
-  --color-accent-light: #29283F;
-  --color-accent-text: #D6D0FF;
+  --color-accent: #9b91ff;
+  --color-accent-hover: #b4acff;
+  --color-accent-light: #29283f;
+  --color-accent-text: #d6d0ff;
 
   /* === Semantic === */
-  --color-success: #55D6A0;
-  --color-success-light: #183C31;
+  --color-success: #55d6a0;
+  --color-success-light: #183c31;
   --color-success-text: #a7f3d0;
 
-  --color-warning: #F2C66D;
-  --color-warning-light: #3D321E;
+  --color-warning: #f2c66d;
+  --color-warning-light: #3d321e;
   --color-warning-text: #fde68a;
 
-  --color-error: #FF8C92;
+  --color-error: #ff8c92;
   --color-error-light: #442329;
   --color-error-text: #fecaca;
 
@@ -85,7 +85,15 @@
   color: var(--color-accent-text);
 }
 
-#mobile-navigation::backdrop { background: rgb(0 0 0 / 0.55); }
+#mobile-navigation::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

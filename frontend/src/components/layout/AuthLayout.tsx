@@ -2,10 +2,21 @@ import type { ReactNode } from 'react';
 import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
 
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function AuthLayout({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
   return (
     <main className="min-h-screen bg-bg-primary p-4 sm:p-6">
-      <div className="mx-auto flex max-w-6xl justify-between gap-4"><Brand /><ThemeToggle /></div>
+      <div className="mx-auto flex max-w-6xl justify-between gap-4">
+        <Brand />
+        <ThemeToggle />
+      </div>
       <div className="mx-auto max-w-md pb-12 pt-12 sm:pt-20">
         <div className="mb-7">
           <p className="mb-2 text-sm font-semibold text-primary">Seu espaço de estudos</p>

@@ -21,14 +21,28 @@ router.use(authMiddleware as any);
 router.get('/', lessonController.list);
 
 // Criar aula
-router.post('/', requireCourseEdit('courseId'), uploadRateLimiter, lessonVideoUpload, validate(createLessonSchema), lessonController.create);
+router.post(
+  '/',
+  requireCourseEdit('courseId'),
+  uploadRateLimiter,
+  lessonVideoUpload,
+  validate(createLessonSchema),
+  lessonController.create
+);
 
 // Reordenar
 router.put('/reorder', validate(reorderLessonsSchema), lessonController.reorder);
 
 // Rotas com :id (devem vir depois das rotas fixas)
 router.get('/:id', validate(lessonIdSchema), lessonController.getById);
-router.put('/:id', requireCourseEdit('courseId'), uploadRateLimiter, lessonVideoUpload, validate(updateLessonSchema), lessonController.update);
+router.put(
+  '/:id',
+  requireCourseEdit('courseId'),
+  uploadRateLimiter,
+  lessonVideoUpload,
+  validate(updateLessonSchema),
+  lessonController.update
+);
 router.delete('/:id', validate(lessonIdSchema), lessonController.delete);
 
 export { router as lessonRoutes };

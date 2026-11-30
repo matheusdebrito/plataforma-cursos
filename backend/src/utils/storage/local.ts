@@ -38,7 +38,12 @@ export class LocalStorageProvider implements StorageProvider {
     const root = await fs.realpath(this.basePath);
     const actual = await fs.realpath(candidate);
     const relative = path.relative(root, actual);
-    if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
+    if (
+      !relative ||
+      relative === '..' ||
+      relative.startsWith('..' + path.sep) ||
+      path.isAbsolute(relative)
+    ) {
       throw new Error('Arquivo fora da raiz');
     }
     return actual;

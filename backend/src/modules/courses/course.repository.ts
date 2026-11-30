@@ -42,9 +42,12 @@ export const courseRepository = {
     }
 
     if (status) filters.push(courseStatusFilter(userId, status));
-    const orderBy: Prisma.CourseOrderByWithRelationInput[] = sort === 'title'
-      ? [{ title: 'asc' }, { id: 'asc' }]
-      : sort === 'added' ? [{ createdAt: 'desc' }, { id: 'asc' }] : [{ updatedAt: 'desc' }, { id: 'asc' }];
+    const orderBy: Prisma.CourseOrderByWithRelationInput[] =
+      sort === 'title'
+        ? [{ title: 'asc' }, { id: 'asc' }]
+        : sort === 'added'
+          ? [{ createdAt: 'desc' }, { id: 'asc' }]
+          : [{ updatedAt: 'desc' }, { id: 'asc' }];
 
     const [courses, total] = await Promise.all([
       prisma.course.findMany({
@@ -75,7 +78,13 @@ export const courseRepository = {
         permission:
           course.ownerId === userId ? ('OWNER' as const) : shares[0]?.permission || 'VIEW',
         lessonsCount: lessons.length,
-        progress: stored ? { ...stored, ...summarizeProgress(lessons), lastWatchedAt: stored.lastLesson ? stored.lastWatchedAt : null } : undefined,
+        progress: stored
+          ? {
+              ...stored,
+              ...summarizeProgress(lessons),
+              lastWatchedAt: stored.lastLesson ? stored.lastWatchedAt : null,
+            }
+          : undefined,
       };
     });
 
@@ -84,15 +93,25 @@ export const courseRepository = {
 
   async summary(userId: string) {
     const access = libraryAccess(userId);
-    const [totalCourses, totalLessons, completedLessons, inProgressCourses, completedCourses, recent] = await Promise.all([
+    const [
+      totalCourses,
+      totalLessons,
+      completedLessons,
+      inProgressCourses,
+      completedCourses,
+      recent,
+    ] = await Promise.all([
       prisma.course.count({ where: access }),
       prisma.lesson.count({ where: { course: access } }),
-      prisma.lessonProgress.count({ where: { userId, completed: true, lesson: { course: access } } }),
+      prisma.lessonProgress.count({
+        where: { userId, completed: true, lesson: { course: access } },
+      }),
       prisma.course.count({ where: { AND: [access, courseStatusFilter(userId, 'in-progress')] } }),
       prisma.course.count({ where: { AND: [access, courseStatusFilter(userId, 'completed')] } }),
       prisma.courseProgress.findMany({
         where: {
-          userId, lastLessonId: { not: null },
+          userId,
+          lastLessonId: { not: null },
           course: { AND: [access, courseStatusFilter(userId, 'in-progress')] },
         },
         orderBy: [{ lastWatchedAt: 'desc' }, { id: 'asc' }],
@@ -101,15 +120,24 @@ export const courseRepository = {
           lastLesson: { select: { id: true, title: true, orderIndex: true } },
           course: {
             select: {
-              id: true, title: true, thumbnailUrl: true, updatedAt: true,
-              lessons: { select: { progresses: { where: { userId }, select: { completed: true } } } },
+              id: true,
+              title: true,
+              thumbnailUrl: true,
+              updatedAt: true,
+              lessons: {
+                select: { progresses: { where: { userId }, select: { completed: true } } },
+              },
             },
           },
         },
       }),
     ]);
     return {
-      totalCourses, totalLessons, completedLessons, inProgressCourses, completedCourses,
+      totalCourses,
+      totalLessons,
+      completedLessons,
+      inProgressCourses,
+      completedCourses,
       continueCourses: recent.map(({ course, lastLesson, lastWatchedAt }) => {
         const { lessons, ...info } = course;
         return { ...info, progress: { ...summarizeProgress(lessons), lastLesson, lastWatchedAt } };
@@ -154,7 +182,13 @@ export const courseRepository = {
       isOwner,
       permission,
       lessonsCount: lessons.length,
-      progress: progresses[0] ? { ...progresses[0], ...summarizeProgress(lessons), lastWatchedAt: progresses[0].lastLesson ? progresses[0].lastWatchedAt : null } : undefined,
+      progress: progresses[0]
+        ? {
+            ...progresses[0],
+            ...summarizeProgress(lessons),
+            lastWatchedAt: progresses[0].lastLesson ? progresses[0].lastWatchedAt : null,
+          }
+        : undefined,
       shares: isOwner ? shares : undefined,
     };
   },
@@ -236,8 +270,16 @@ export const courseRepository = {
   async deleteThumbnail(thumbnailUrl: string | null) {
     if (!thumbnailUrl) return;
     const storage = getStorageProvider();
-    const key = storageKeyFromUrl(thumbnailUrl, storage.getUrl(''), 'thumbnails', env.STORAGE_TYPE === 'local');
-    if (!key) { console.warn('Capa antiga não reconhecida para limpeza'); return; }
+    const key = storageKeyFromUrl(
+      thumbnailUrl,
+      storage.getUrl(''),
+      'thumbnails',
+      env.STORAGE_TYPE === 'local'
+    );
+    if (!key) {
+      console.warn('Capa antiga não reconhecida para limpeza');
+      return;
+    }
     try {
       await storage.delete(key);
     } catch {

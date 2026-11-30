@@ -21,7 +21,10 @@ export const lessonController = {
       (req as any).params.id,
       (req as any).user.id
     );
-    res.json({ success: true, data: presentLesson({ ...lesson, course: presentCourse(lesson.course) }) });
+    res.json({
+      success: true,
+      data: presentLesson({ ...lesson, course: presentCourse(lesson.course) }),
+    });
   }),
 
   // POST /courses/:courseId/lessons

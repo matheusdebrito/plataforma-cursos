@@ -17,7 +17,12 @@ export const authService = {
   },
 
   // POST /auth/register
-  register: async (data: { login: string; password: string; confirmPassword: string; name?: string }) => {
+  register: async (data: {
+    login: string;
+    password: string;
+    confirmPassword: string;
+    name?: string;
+  }) => {
     const { data: response } = await api.post<{ success: boolean; data: AuthResponse }>(
       '/auth/register',
       data

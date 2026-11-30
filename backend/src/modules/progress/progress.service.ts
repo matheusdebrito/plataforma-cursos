@@ -18,9 +18,10 @@ export class ProgressService {
 
   async updateVideoPosition(userId: string, lessonId: string, watchedSeconds: number) {
     const lesson = await this.requireLessonAccess(userId, lessonId);
-    const position = lesson.durationSeconds == null
-      ? watchedSeconds
-      : Math.min(watchedSeconds, lesson.durationSeconds);
+    const position =
+      lesson.durationSeconds == null
+        ? watchedSeconds
+        : Math.min(watchedSeconds, lesson.durationSeconds);
     return progressRepository.recordPosition(userId, lesson.courseId, lessonId, position);
   }
 

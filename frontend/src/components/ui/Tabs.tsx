@@ -90,7 +90,6 @@ export const Tabs = ({
     `,
   };
 
-
   return (
     <div
       ref={tabsRef}

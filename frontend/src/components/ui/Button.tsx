@@ -43,7 +43,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         'bg-transparent text-primary border border-primary hover:bg-primary-light focus:ring-primary focus:ring-offset-bg-primary',
       ghost:
         'bg-transparent text-text-secondary hover:bg-bg-secondary hover:text-text-primary focus:ring-border focus:ring-offset-bg-primary',
-      danger: 'bg-error text-error-on hover:opacity-90 focus:ring-error focus:ring-offset-bg-primary',
+      danger:
+        'bg-error text-error-on hover:opacity-90 focus:ring-error focus:ring-offset-bg-primary',
     };
 
     const sizeStyles = {

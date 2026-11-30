@@ -38,7 +38,7 @@ export const progressRepository = {
       });
       const where = { userId_lessonId: { userId, lessonId } };
       const previous = await tx.lessonProgress.findUnique({ where });
-      const completedAt = completed ? previous?.completedAt ?? new Date() : null;
+      const completedAt = completed ? (previous?.completedAt ?? new Date()) : null;
       const lessonProgress = await tx.lessonProgress.upsert({
         where,
         create: { userId, lessonId, completed, completedAt },

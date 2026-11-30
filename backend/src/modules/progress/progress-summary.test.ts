@@ -6,10 +6,18 @@ describe('Progresso derivado das aulas', () => {
   const unfinished = { progresses: [{ completed: false }] };
   const newLesson = { progresses: [] };
   it('retorna zero para um curso vazio', () => {
-    expect(summarizeProgress([])).toEqual({ totalLessons: 0, completedLessons: 0, progressPercent: 0 });
+    expect(summarizeProgress([])).toEqual({
+      totalLessons: 0,
+      completedLessons: 0,
+      progressPercent: 0,
+    });
   });
   it('recalcula o percentual ao adicionar ou remover aulas', () => {
-    expect(summarizeProgress([completed, unfinished])).toEqual({ totalLessons: 2, completedLessons: 1, progressPercent: 50 });
+    expect(summarizeProgress([completed, unfinished])).toEqual({
+      totalLessons: 2,
+      completedLessons: 1,
+      progressPercent: 50,
+    });
     expect(summarizeProgress([completed, unfinished, newLesson]).progressPercent).toBe(33);
     expect(summarizeProgress([completed]).progressPercent).toBe(100);
   });

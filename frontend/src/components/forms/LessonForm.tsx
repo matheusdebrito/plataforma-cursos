@@ -175,11 +175,23 @@ export const LessonForm = ({
         fullWidth
       />
 
-      <Input label="Posição da aula" name="orderIndex" type="number" min={1} max={2147483647} step={1}
-        value={formData.orderIndex + 1} onChange={(event) => {
+      <Input
+        label="Posição da aula"
+        name="orderIndex"
+        type="number"
+        min={1}
+        max={2147483647}
+        step={1}
+        value={formData.orderIndex + 1}
+        onChange={(event) => {
           const value = Math.floor(Number(event.target.value));
-          setFormData((previous) => ({ ...previous, orderIndex: Math.max(0, Math.min(2147483646, value - 1)) }));
-        }} fullWidth />
+          setFormData((previous) => ({
+            ...previous,
+            orderIndex: Math.max(0, Math.min(2147483646, value - 1)),
+          }));
+        }}
+        fullWidth
+      />
 
       {/* Video Upload */}
       <div className="space-y-3">

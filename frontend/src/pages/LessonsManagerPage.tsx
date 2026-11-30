@@ -66,7 +66,17 @@ export const LessonsManagerPage = () => {
     );
   }
 
-  if (!course || !(course.isOwner || course.permission === 'EDIT')) return <div className="p-6"><p role="alert" className="mb-4">Você não possui permissão para gerenciar estas aulas.</p><Link to={`/courses/${courseId}`} className="text-primary">Voltar ao curso</Link></div>;
+  if (!course || !(course.isOwner || course.permission === 'EDIT'))
+    return (
+      <div className="p-6">
+        <p role="alert" className="mb-4">
+          Você não possui permissão para gerenciar estas aulas.
+        </p>
+        <Link to={`/courses/${courseId}`} className="text-primary">
+          Voltar ao curso
+        </Link>
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">

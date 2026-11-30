@@ -2,7 +2,8 @@ import { api } from './api';
 import type { ApiResponse } from '../types/api';
 
 function unwrap<T>(response: { data: ApiResponse<T> }): T {
-  if (response.data.data === undefined || response.data.data === null) throw new Error('Resposta de progresso inválida');
+  if (response.data.data === undefined || response.data.data === null)
+    throw new Error('Resposta de progresso inválida');
   return response.data.data;
 }
 

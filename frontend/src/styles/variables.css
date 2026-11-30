@@ -1,31 +1,31 @@
 /* CSS Custom Properties - Light Theme (Default) */
 :root {
   /* === Cores Base === */
-  --color-bg-primary: #F7F8FA;
-  --color-bg-secondary: #FFFFFF;
-  --color-bg-sidebar: #FFFFFF;
-  --color-accent-on: #FFFFFF;
-  --color-error-on: #FFFFFF;
-  --color-bg-tertiary: #F0F3F8;
-  --color-bg-inverse: #18212F;
+  --color-bg-primary: #f7f8fa;
+  --color-bg-secondary: #ffffff;
+  --color-bg-sidebar: #ffffff;
+  --color-accent-on: #ffffff;
+  --color-error-on: #ffffff;
+  --color-bg-tertiary: #f0f3f8;
+  --color-bg-inverse: #18212f;
 
-  --color-text-primary: #18212F;
-  --color-text-secondary: #39485A;
+  --color-text-primary: #18212f;
+  --color-text-secondary: #39485a;
   --color-text-muted: #536174;
   --color-text-inverse: #ffffff;
 
-  --color-border: #D8DEE8;
-  --color-border-focus: #5645CD;
-  --color-border-error: #B42332;
+  --color-border: #d8dee8;
+  --color-border-focus: #5645cd;
+  --color-border-error: #b42332;
 
   /* === Accent / Brand === */
-  --color-accent: #5645CD;
-  --color-accent-hover: #4735B9;
-  --color-accent-light: #EAE7FF;
-  --color-accent-text: #4938B0;
+  --color-accent: #5645cd;
+  --color-accent-hover: #4735b9;
+  --color-accent-light: #eae7ff;
+  --color-accent-text: #4938b0;
 
   /* === Semantic === */
-  --color-success: #137A50;
+  --color-success: #137a50;
   --color-success-light: #d1fae5;
   --color-success-text: #065f46;
 
@@ -33,7 +33,7 @@
   --color-warning-light: #fef3c7;
   --color-warning-text: #92400e;
 
-  --color-error: #B42332;
+  --color-error: #b42332;
   --color-error-light: #fee2e2;
   --color-error-text: #991b1b;
 

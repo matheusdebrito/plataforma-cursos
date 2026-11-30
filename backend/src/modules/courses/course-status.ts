@@ -13,7 +13,15 @@ export function courseStatusFilter(userId: string, status: CourseStatus): Prisma
   const started: Prisma.CourseWhereInput = {
     OR: [
       { progresses: { some: { userId, lastLessonId: { not: null } } } },
-      { lessons: { some: { progresses: { some: { userId, OR: [{ completed: true }, { watchedSeconds: { gt: 0 } }] } } } } },
+      {
+        lessons: {
+          some: {
+            progresses: {
+              some: { userId, OR: [{ completed: true }, { watchedSeconds: { gt: 0 } }] },
+            },
+          },
+        },
+      },
     ],
   };
   if (status === 'completed') return completed;

@@ -8,10 +8,14 @@ vi.mock('./api', () => ({
 }));
 
 describe('Contrato de autenticação', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   it('envia a confirmação de senha no cadastro', async () => {
     const input = { login: 'estudante', password: 'Teste123!', confirmPassword: 'Teste123!' };
-    vi.mocked(api.post).mockResolvedValue({ data: { success: true, data: { accessToken: 'token' } } });
+    vi.mocked(api.post).mockResolvedValue({
+      data: { success: true, data: { accessToken: 'token' } },
+    });
     await authService.register(input);
     expect(api.post).toHaveBeenCalledWith('/auth/register', input);
   });
