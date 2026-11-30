@@ -8,6 +8,7 @@ import type { Lesson, LessonFormData } from '../../types';
 interface LessonFormProps {
   courseId: string;
   initialData?: Lesson | null;
+  nextOrderIndex?: number;
   onSubmit?: () => void;
   onCancel?: () => void;
 }
@@ -15,6 +16,7 @@ interface LessonFormProps {
 export const LessonForm = ({
   courseId: propCourseId,
   initialData,
+  nextOrderIndex = 0,
   onSubmit,
   onCancel,
 }: LessonFormProps) => {
@@ -26,7 +28,7 @@ export const LessonForm = ({
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    orderIndex: 0,
+    orderIndex: nextOrderIndex,
   });
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
@@ -39,13 +41,13 @@ export const LessonForm = ({
     setFormData({
       title: initialData?.title ?? '',
       description: initialData?.description ?? '',
-      orderIndex: initialData?.orderIndex ?? 0,
+      orderIndex: initialData?.orderIndex ?? nextOrderIndex,
     });
     setExistingVideo(initialData?.videoUrl ?? null);
     setVideoFile(null);
     setVideoPreview(null);
     setErrors({});
-  }, [initialData]);
+  }, [initialData, nextOrderIndex]);
 
   useEffect(
     () => () => {
@@ -181,7 +183,7 @@ export const LessonForm = ({
           onChange={handleChange}
           className="w-full rounded-lg border border-border bg-bg-primary px-4 py-2.5 text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
         >
-          {[...Array(50)].map((_, i) => (
+          {[...Array(Math.max(50, nextOrderIndex + 1, formData.orderIndex + 1))].map((_, i) => (
             <option key={i} value={i}>
               {i + 1}ª posição
             </option>

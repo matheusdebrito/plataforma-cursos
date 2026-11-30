@@ -10,7 +10,7 @@ export const lessonRepository = {
   async findByCourse(courseId: string) {
     return prisma.lesson.findMany({
       where: { courseId },
-      orderBy: { orderIndex: 'asc' },
+      orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
     });
   },
 

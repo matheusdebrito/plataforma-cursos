@@ -124,7 +124,7 @@ export const courseRepository = {
       include: {
         owner: { select: { id: true, login: true, name: true, avatarUrl: true } },
         lessons: {
-          orderBy: { orderIndex: 'asc' },
+          orderBy: [{ orderIndex: 'asc' }, { id: 'asc' }],
           include: { progresses: { where: { userId } } },
         },
         progresses: {
