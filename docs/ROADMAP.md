@@ -4,8 +4,8 @@ A ordem e os requisitos seguem PLANO-DE-CONTINUACAO.md e referencia-original/doc
 
 | Etapa | Estado | Próximo gate |
 |---|---|---|
-| A0 — Baseline | Baseline executada; auditoria de dependências e gates finais pendentes | Instalação limpa, typecheck, lint, format:check, build, Vitest, PostgreSQL real |
-| A1 — Segurança e dados | Contratos essenciais validados (9/9); riscos residuais e upgrades pendentes | Request specs, upload privado, concorrência e falhas de storage; revisão de sessão e ACL |
+| A0 — Baseline | Gates automatizados aprovados em 7aea032; confirmar HEAD documental | Instalação limpa, typecheck, lint, format:check, build, Vitest, PostgreSQL real |
+| A1 — Segurança e dados | Contratos essenciais validados (9/9); upgrades verificados, riscos residuais e homologação pendentes | Request specs, upload privado, concorrência e falhas de storage; revisão de sessão e ACL |
 | A2 — Estudos | Dashboard, player, persistência, temas e navegação implementados; testes unitários e integração parciais, browser pendente | Reprodução real, retomada, CRUD, acessibilidade, responsividade |
 | A3 — MVP de produto | Biblioteca e gerenciamento implementados; restante pendente | Módulos/categorias com migração revisada, materiais, lixeira/restauração |
 | A4 — Produtividade | Pendente | Anotações, favoritos, histórico, estatísticas, configurações, backup e restauração ensaiada |

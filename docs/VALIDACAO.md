@@ -44,3 +44,6 @@ O comando test:integration provisiona PostgreSQL descartável com imagem postgre
 ## Novos contratos verificados em c4a8459
 - Range inválido 416, conteúdo incompatível 415 sem destruir arquivo atual, preservação de arquivo compartilhado, substituição concorrente com mídia final válida, quota por conta e limite de progresso antes de autenticação.
 - 9/9 request specs em PostgreSQL real efêmero; drift Prisma ausente. Repetir em HEAD após upgrades. Não considerar aprovação parcial como CI verde.
+
+## Resultado da execução confirmada
+Commit 7aea032: backend 33/33, frontend 17/17, integração 9/9. Typecheck, lint, Prettier, build e auditoria high/critical passaram; schema Prisma sem drift. Audit de produção sem vulnerabilidades reportadas; seis moderadas de desenvolvimento em cada workspace. Links: [commit](https://github.com/matheusdebrito/plataforma-cursos/commit/7aea03223959eb9282b129998196024bc6694b44/checks), [Actions](https://github.com/matheusdebrito/plataforma-cursos/actions). O fechamento documental dispara nova execução; confirmar HEAD. Ainda pendentes revisão visual real, Docker de produção, E2E, S3 e testes específicos dos riscos residuais de concorrência.

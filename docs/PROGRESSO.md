@@ -30,11 +30,19 @@ Base: PR #1 (documentação, ainda não mesclada). Branch de implementação: fi
 - A execução local ficou impedida por DNS e falta de Docker/PostgreSQL. CI real em GitHub Actions executa instalação, build, lint, typecheck, auditoria e integração. Não houve execução no navegador, Docker de produção, validação real S3 ou testes de vídeo decodificado. Nenhuma operação em base persistente, merge ou deploy.
 
 ## Próxima tarefa obrigatória
-Concluir remediação de dependências, formatar/revalidar as últimas alterações, verificar CI do SHA efetivo. Ainda é necessário testar navegador em ambos os temas e resoluções de 375/768/1024/1440, reprodução real, casos de falha de storage e demais riscos documentados. Não mesclar enquanto houver gate obrigatório pendente.
+Confirmar CI do SHA efetivo após o fechamento documental; investigar as seis vulnerabilidades moderadas de ferramentas de desenvolvimento em cada workspace. Ainda é necessário testar navegador em ambos os temas e resoluções de 375/768/1024/1440, reprodução real, casos de falha de storage e demais riscos documentados. Não mesclar enquanto houver gate obrigatório pendente.
 
 ## Pendências de produto
 Módulos, categorias, lixeira/restauração, anotações, favoritos, materiais, histórico, estatísticas, configurações e backup/restore não estão implementados nesta entrega. Reprodução automática da próxima aula, metadados/duração confiáveis, E2E, testes de falhas de storage, CI e revisão visual abrangente dependem de validação e continuidade. A exclusão permanece definitiva, com confirmação; não simular lixeira.
 
 ### Remediação de dependências (continuação)
 - Frontend aec2585: ambos os jobs static-and-unit concluíram com sucesso (17/17 unitários, typecheck, lint, Prettier, build e auditorias high/critical).
-- Resolução backend (job 141582611667, aec2585) concluída sem force; lock atualizado para Zod 4.6.7, Multer 2, Vitest 5.1.2, Vite 8.4.0 e tipos Node 22. Audit preliminar: 6 moderadas, 0 altas/críticas. Compatibilidade Zod 4, config Vitest ESM e Docker Node 22 ajustadas; Prisma Client gerado no builder e copiado à imagem runtime. CI da árvore atual ainda pendente de confirmação.
+- Resolução backend (job 141582611667, aec2585) concluída sem force; lock atualizado para Zod 4.6.7, Multer 2, Vitest 5.1.2, Vite 8.4.0 e tipos Node 22. Audit preliminar: 6 moderadas, 0 altas/críticas. Compatibilidade Zod 4, config Vitest ESM e Docker Node 22 ajustadas; Prisma Client gerado no builder e copiado à imagem runtime. CI integral confirmado no commit 7aea032, conforme registro abaixo.
+
+### Resultado confirmado — 7aea03223959eb9282b129998196024bc6694b44
+- Frontend: 17/17 testes, todos os gates aprovados (job 141583431162).
+- Backend: 33/33 testes, Prisma generate, typecheck, lint, Prettier, build e auditorias aprovados (job 141583413877).
+- Request specs: 9/9 aprovados em PostgreSQL real descartável (jobs 141583413611 e 141583430932), migrations sem divergência.
+- Total por execução, sem duplicar os jobs push/pull_request: 59 testes aprovados. Audit de produção: zero vulnerabilidades nos dois workspaces; árvore completa: zero altas/críticas, seis moderadas em cada workspace, ligadas a ESLint/TypeScript/minimatch. Não confundir com ausência de vulnerabilidades.
+- Encerramento documental remove apenas o export temporário de formatação nos logs; gates reais mantidos. Não altera código da aplicação após o SHA validado. O novo SHA deve passar novamente antes de qualquer merge.
+- Revisão final dirigida: persistem cobertura incompleta de ACL em reordenação/progresso concorrente (não foi demonstrada exploração), limpeza de mídia órfã após resultado incerto, S3 privado e expiração das URLs assinadas, fallback Web Locks, qualidade visual, codecs/duração e execução Docker de produção. Não marcar o escopo integral como concluído. Nenhum teste em dados pessoais. Próximo passo: homologação browser/infra e cobertura dos riscos residuais.

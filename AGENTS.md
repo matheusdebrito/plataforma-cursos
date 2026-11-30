@@ -449,3 +449,6 @@ docs(api): update endpoints for lesson progress tracking
 
 ## Continuidade obrigatória
 Leia docs/PROGRESSO.md, docs/ROADMAP.md, docs/DECISOES-TECNICAS.md, docs/VALIDACAO.md e AUDITORIA.md. Produto pessoal. Não executar migrações em banco persistente, merge ou deploy sem aprovação explícita. PR #2 é draft enquanto gates não forem executados. As referências originais são guia de produto, não autorização para reescrever a stack. Não usar seed em dados pessoais.
+
+### Gates obrigatórios de estabilização
+Usar Node 22 (>=22.12), npm ci com locks versionados, Prisma Client gerado antes do typecheck, lint, Prettier, unitários, build, request specs em banco efêmero, `npm audit --omit=dev --audit-level=high` e `npm audit --audit-level=high` nos dois workspaces. Não enfraquecer gates para aprovar CI; registrar o SHA e resultados reais. CI verde não substitui homologação visual, de storage ou produção. Não reintroduzir Storybook sem necessidade real.
