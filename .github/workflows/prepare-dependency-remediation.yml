@@ -1,0 +1,67 @@
+name: Prepare dependency remediation
+on:
+  push:
+    branches: ["fix/estabilizacao-inicial"]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    name: Resolve dependencies (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Resolve explicitly reviewed dependency upgrades
+        shell: bash
+        run: |
+          node --input-type=module - <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const project=process.cwd().split('/').at(-1);
+          const p=JSON.parse(readFileSync('package.json','utf8'));
+          // Versions identified in the actual npm audit reports.
+          p.devDependencies.vitest='5.1.2';
+          if(project==='backend'){
+            p.dependencies.zod='4.6.7';
+            p.dependencies.multer='^2.0.0';
+            p.devDependencies['@types/multer']='^2.0.0';
+          } else {
+            p.dependencies['react-router-dom']='7.18.7';
+            p.devDependencies.vite='8.4.0';
+            const plugin=execFileSync('npm',['view','@vitejs/plugin-react@latest','version'],{encoding:'utf8'}).trim();
+            if(!/^\d+\.\d+\.\d+$/.test(plugin)) throw new Error('Invalid plugin version');
+            p.devDependencies['@vitejs/plugin-react']=plugin;
+            // No stories or Storybook configuration are tracked in this project.
+            for(const key of Object.keys(p.devDependencies)) if(key==='storybook'||key.startsWith('@storybook/')) delete p.devDependencies[key];
+            delete p.scripts.storybook; delete p.scripts['build:storybook'];
+          }
+          writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit
+          npm audit --audit-level=high --json > audit-proposed.json || true
+          node --input-type=module - <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const project=process.cwd().split('/').at(-1);
+          const original=JSON.parse(execFileSync('git',['show','HEAD:'+project+'/package-lock.json'],{encoding:'utf8'}));
+          const next=JSON.parse(readFileSync('package-lock.json','utf8'));
+          const manifest=readFileSync('package.json','utf8');
+          const emit=(value)=>process.stdout.write('DEP_RECORD '+Buffer.from(JSON.stringify(value)).toString('base64')+'\n');
+          const {packages,...header}=next;
+          emit({type:'meta',project,lockBlob:execFileSync('git',['rev-parse','HEAD:'+project+'/package-lock.json'],{encoding:'utf8'}).trim(),manifestBlob:execFileSync('git',['rev-parse','HEAD:'+project+'/package.json'],{encoding:'utf8'}).trim(),header,manifest});
+          for(const key of Object.keys(original.packages)) if(!(key in packages)) emit({type:'remove',key});
+          for(const [key,value] of Object.entries(packages)) if(JSON.stringify(original.packages[key])!==JSON.stringify(value)) emit({type:'set',key,value});
+          emit({type:'end',count:Object.keys(packages).length});
+          const audit=JSON.parse(readFileSync('audit-proposed.json','utf8'));
+          console.log('Proposed audit summary: '+JSON.stringify(audit.metadata?.vulnerabilities??audit.error??{}));
+          for(const [name,v] of Object.entries(audit.vulnerabilities??{})) console.log('Proposed advisory: '+JSON.stringify({name,severity:v.severity,fix:v.fixAvailable}));
+          NODE
