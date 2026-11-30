@@ -6,7 +6,8 @@ import { Button, Input } from '../ui';
 import { clsx } from 'clsx';
 
 export const RegisterForm = () => {
-  const { register, isLoading } = useAuth();
+  const { register } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     login: '',
@@ -74,6 +75,7 @@ export const RegisterForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
 
     // Valida todos os campos
     const newErrors: Record<string, string> = {};
@@ -87,6 +89,7 @@ export const RegisterForm = () => {
       return;
     }
 
+    setIsLoading(true);
     try {
       await register({
         name: formData.name,
@@ -104,6 +107,8 @@ export const RegisterForm = () => {
       } else {
         setErrors({ form: err.response?.data?.error || 'Erro ao criar conta' });
       }
+    } finally {
+      setIsLoading(false);
     }
   };
 

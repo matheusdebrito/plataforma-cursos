@@ -13,10 +13,12 @@ export default {
           hover: 'var(--color-accent-hover)',
           light: 'var(--color-accent-light)',
           text: 'var(--color-accent-text)',
+          on: 'var(--color-accent-on)',
         },
         bg: {
           primary: 'var(--color-bg-primary)',
           secondary: 'var(--color-bg-secondary)',
+          sidebar: 'var(--color-bg-sidebar)',
           tertiary: 'var(--color-bg-tertiary)',
           inverse: 'var(--color-bg-inverse)',
         },
@@ -45,6 +47,7 @@ export default {
           DEFAULT: 'var(--color-error)',
           light: 'var(--color-error-light)',
           text: 'var(--color-error-text)',
+          on: 'var(--color-error-on)',
         },
       },
       boxShadow: {

@@ -1,29 +1,27 @@
-import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
-import { Footer } from './Footer';
 
-export const Layout = () => {
+export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
+  const { pathname } = useLocation();
+  useEffect(() => { setSidebarOpen(false); }, [pathname]);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => { if (desktop.matches) setSidebarOpen(false); };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
   return (
-    <div className="flex min-h-screen flex-col bg-bg-primary">
-      <Header />
-
-      <div className="flex flex-1">
-        {/* Sidebar */}
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-        {/* Main Content */}
-        <main className="min-w-0 flex-1 lg:ml-0">
-          <div className="min-h-[calc(100vh-4rem)] lg:ml-64">
-            <Outlet />
-          </div>
+    <div className="min-h-screen bg-bg-primary lg:flex">
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className="min-w-0 flex-1">
+        <Header menuOpen={sidebarOpen} onMenuToggle={() => setSidebarOpen((open) => !open)} />
+        <main id="main-content" className="min-w-0">
+          <Outlet />
         </main>
       </div>
-
-      <Footer />
     </div>
   );
-};
+}

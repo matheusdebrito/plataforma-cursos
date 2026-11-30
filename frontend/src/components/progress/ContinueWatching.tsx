@@ -16,7 +16,7 @@ interface ContinueWatchingProps {
 
 export const ContinueWatching = ({ courses }: ContinueWatchingProps) => {
   const filtered = courses
-    .filter((c) => c.progressPercent > 0 && c.progressPercent < 100)
+    .filter((c) => c.lastLesson && c.progressPercent < 100)
     .sort((a, b) => new Date(b.lastWatchedAt).getTime() - new Date(a.lastWatchedAt).getTime())
     .slice(0, 4);
 

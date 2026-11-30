@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -27,6 +27,8 @@ export const Modal = ({
   closeOnEscape = true,
 }: ModalProps) => {
   const modalRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
   // Focus management
@@ -102,26 +104,26 @@ export const Modal = ({
     <div
       ref={modalRef}
       className={clsx(
-        'relative z-[var(--z-modal)] w-full overflow-hidden rounded-xl bg-bg-primary shadow-xl',
+        'relative z-[var(--z-modal)] w-full max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-bg-primary shadow-xl',
         'animate-slide-up',
         sizeStyles[size]
       )}
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-labelledby={title ? 'modal-title' : undefined}
-      aria-describedby={description ? 'modal-description' : undefined}
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={description ? descriptionId : undefined}
     >
       {(title || showCloseButton) && (
         <div className="flex items-start justify-between border-b border-border p-6">
           <div>
             {title && (
-              <h2 id="modal-title" className="text-lg font-semibold text-text-primary">
+              <h2 id={titleId} className="text-lg font-semibold text-text-primary">
                 {title}
               </h2>
             )}
             {description && (
-              <p id="modal-description" className="mt-1 text-sm text-text-muted">
+              <p id={descriptionId} className="mt-1 text-sm text-text-muted">
                 {description}
               </p>
             )}
@@ -142,16 +144,10 @@ export const Modal = ({
   );
 
   return createPortal(
-    <Fragment>
-      {/* Overlay */}
-      <div
-        className="animate-fade-in fixed inset-0 z-[var(--z-modal-backdrop)] bg-black/50 backdrop-blur-sm"
-        onClick={closeOnOverlayClick ? onClose : undefined}
-        aria-hidden="true"
-      />
-      {/* Modal */}
+    <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/50 p-4"
+      onMouseDown={(event) => { if (closeOnOverlayClick && event.target === event.currentTarget) onClose(); }}>
       {modalContent}
-    </Fragment>,
+    </div>,
     document.body
   );
 };
@@ -196,8 +192,8 @@ export const ConfirmModal = ({
         className={clsx(
           'rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50',
           variant === 'danger'
-            ? 'bg-error text-white hover:bg-red-600'
-            : 'bg-primary text-primary-text hover:bg-primary-hover'
+            ? 'bg-error text-error-on hover:opacity-90'
+            : 'bg-primary text-primary-on hover:bg-primary-hover'
         )}
       >
         {loading ? 'Processando...' : confirmText}

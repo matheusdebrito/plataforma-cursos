@@ -1,136 +1,76 @@
-import { Link, NavLink } from 'react-router-dom';
-import { Home, Plus, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { NavLink } from 'react-router-dom';
+import { Home, Library, FolderCog, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Avatar } from '../ui/Avatar';
+import { Brand } from './Brand';
 import { clsx } from 'clsx';
 
-interface SidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
+const groups = [
+  { label: 'Estudos', items: [
+    { path: '/', label: 'Início', icon: Home },
+    { path: '/courses', label: 'Meus cursos', icon: Library },
+  ] },
+  { label: 'Gerenciamento', items: [
+    { path: '/manage/courses', label: 'Gerenciar cursos', icon: FolderCog },
+  ] },
+];
 
-export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
+function Navigation({ onClose, mobile = false }: { onClose: () => void; mobile?: boolean }) {
   const { user } = useAuth();
-
-  const mainNav = [{ path: '/', label: 'Dashboard', icon: Home }];
-
   return (
-    <div>
-      {/* Overlay para mobile */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={clsx(
-          'fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-bg-primary',
-          'transform transition-transform duration-300 ease-in-out',
-          'lg:relative lg:translate-x-0',
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        )}
-        aria-label="Menu lateral"
-      >
-        <div className="flex h-full flex-col">
-          {/* Header do Sidebar */}
-          <div className="flex h-16 items-center justify-between border-b border-border px-4">
-            <Link to="/" className="flex items-center gap-2" onClick={onClose}>
-              <svg className="h-8 w-8 text-primary" fill="currentColor" viewBox="0 0 100 100">
-                <rect width="100" height="100" rx="20" fill="url(#grad)" />
-                <path d="M25 35 L50 20 L75 35 L75 65 L50 80 L25 65 Z" fill="white" opacity="0.9" />
-                <defs>
-                  <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity={1} />
-                    <stop offset="100%" stopColor="#60a5fa" stopOpacity={1} />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <span className="text-lg font-bold text-text-primary">Plataforma</span>
-            </Link>
-            <button
-              onClick={onClose}
-              className="rounded-lg p-2 text-text-muted transition-colors hover:bg-bg-secondary hover:text-text-primary lg:hidden"
-              aria-label="Fechar menu"
-            >
-              <X className="h-5 w-5" />
-            </button>
+    <div className="flex h-full flex-col">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
+        <Brand />
+        {mobile && <button type="button" onClick={onClose} className="rounded-lg p-2 text-text-muted hover:bg-bg-tertiary" aria-label="Fechar menu"><X size={22} /></button>}
+      </div>
+      <nav aria-label="Navegação principal" className="flex-1 space-y-6 overflow-y-auto px-3 py-6">
+        {groups.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">{group.label}</p>
+            {group.items.map((item) => (
+              <NavLink key={item.path} to={item.path} end={item.path === '/'} onClick={onClose}
+                className={({ isActive }) => clsx(
+                  'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium',
+                  isActive ? 'bg-primary-light text-primary' : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary'
+                )}>
+                <item.icon size={19} aria-hidden="true" />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
           </div>
-
-          {/* User Info */}
-          <div className="border-b border-border px-4 py-4">
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <Avatar name={user?.name} size="md" />
-                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-bg-primary bg-success" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-text-primary">
-                  {user?.name || user?.login}
-                </p>
-                <p className="truncate text-xs text-text-muted">{user?.login}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-            {/* Main Navigation */}
-            <div>
-              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Principal
-              </p>
-              {mainNav.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    clsx(
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                      'rounded-lg',
-                      isActive
-                        ? 'bg-primary-light text-primary'
-                        : 'text-text-secondary hover:bg-bg-secondary hover:text-text-primary'
-                    )
-                  }
-                >
-                  <item.icon className="h-5 w-5 flex-shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </NavLink>
-              ))}
-            </div>
-
-            {/* Courses Section */}
-            <div>
-              <p className="mb-2 mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Cursos
-              </p>
-              <Link
-                to="/courses/new"
-                onClick={onClose}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-secondary hover:text-text-primary"
-              >
-                <Plus className="h-5 w-5" />
-                <span>Novo Curso</span>
-              </Link>
-            </div>
-          </nav>
+        ))}
+      </nav>
+      <div className="flex items-center gap-3 border-t border-border p-4">
+        <Avatar name={user?.name || user?.login} src={user?.avatarUrl || undefined} size="md" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-text-primary">{user?.name || user?.login}</p>
+          <p className="truncate text-xs text-text-muted">Biblioteca pessoal</p>
         </div>
-
-        {/* Gradient para SVG do logo */}
-        <svg style={{ position: 'absolute', width: 0, height: 0 }}>
-          <defs>
-            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#3b82f6" />
-              <stop offset="100%" stopColor="#60a5fa" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </aside>
+      </div>
     </div>
   );
-};
+}
+
+export function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen && !dialog.open) dialog.showModal();
+    if (!isOpen && dialog.open) dialog.close();
+  }, [isOpen]);
+  return (
+    <>
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 border-r border-border bg-bg-sidebar lg:block">
+        <Navigation onClose={onClose} />
+      </aside>
+      <dialog ref={dialogRef} id="mobile-navigation" aria-label="Menu de navegação"
+        onCancel={onClose} onClose={onClose}
+        onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+        className="fixed inset-y-0 left-0 right-auto m-0 h-[100dvh] max-h-none w-[min(88vw,280px)] max-w-none border-0 bg-bg-sidebar p-0 text-text-primary shadow-xl">
+        <Navigation onClose={onClose} mobile />
+      </dialog>
+    </>
+  );
+}
