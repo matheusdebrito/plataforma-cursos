@@ -21,16 +21,12 @@ export const createCourseSchema = z.object({
 });
 
 export const updateCourseSchema = z.object({
-  body: z
-    .object({
-      title: z.string().min(1).max(200).optional(),
-      description: z.string().optional(),
-      isPublic: formBoolean.optional(),
-      removeThumbnail: formBoolean.optional(),
-    })
-    .refine((data) => Object.keys(data).length > 0, {
-      message: 'Pelo menos um campo deve ser fornecido',
-    }),
+  body: z.object({
+    title: z.string().trim().min(1).max(200).optional(),
+    description: z.string().max(50000).optional(),
+    isPublic: formBoolean.optional(),
+    removeThumbnail: formBoolean.optional(),
+  }),
   params: z.object({
     id: z.string().uuid('ID inválido'),
   }),

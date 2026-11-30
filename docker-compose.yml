@@ -96,6 +96,7 @@ services:
     container_name: plataforma-frontend
     environment:
       VITE_API_URL: /api/v1
+      VITE_PROXY_TARGET: http://backend:3001
       VITE_APP_NAME: Plataforma de Cursos
     volumes:
       - ./frontend:/app

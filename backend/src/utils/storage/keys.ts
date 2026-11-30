@@ -13,12 +13,8 @@ export function storageKeyFromUrl(url: string, baseUrl: string, folder: 'videos'
   let key = url.startsWith(base) ? url.slice(base.length) : null;
   if (!key && local) {
     // Compatibilidade com os URLs locais antigos após mudança de host/porta.
-    try {
-      const parsed = new URL(url, 'http://storage.local');
-      if (parsed.pathname.startsWith('/uploads/') && !parsed.search && !parsed.hash) {
-        key = parsed.pathname.slice('/uploads/'.length);
-      }
-    } catch { return null; }
+    const legacy = /^(?:https?:\/\/[^/?#]+)?\/uploads\/([^?#]+)$/.exec(url);
+    key = legacy?.[1] ?? null;
   }
   return key && key.startsWith(folder + '/') && isSafeStorageKey(key) ? key : null;
 }

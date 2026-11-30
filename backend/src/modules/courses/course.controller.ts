@@ -2,6 +2,7 @@
 
 import { Response } from 'express';
 import { courseService } from './course.service';
+import { presentCourse } from '../media/media.presentation';
 import { asyncHandler } from '../../utils/helpers';
 import { AuthRequest } from '../../types/express';
 import { uploadThumbnail } from '../../middlewares/upload';
@@ -14,7 +15,7 @@ export const courseController = {
     const limit = Number((req as any).query.limit ?? 10);
     res.json({
       success: true,
-      data: result.data,
+      data: result.data.map(presentCourse),
       meta: { page, limit, total: result.total, totalPages: Math.ceil(result.total / limit) },
     });
   }),
@@ -27,13 +28,13 @@ export const courseController = {
       (req as any).body,
       thumbnailFile
     );
-    res.status(201).json({ success: true, data: course });
+    res.status(201).json({ success: true, data: presentCourse(course) });
   }),
 
   // GET /courses/:id
   getById: asyncHandler(async (req: AuthRequest, res: Response) => {
     const course = await courseService.getById((req as any).params.id, (req as any).user.id);
-    res.json({ success: true, data: course });
+    res.json({ success: true, data: presentCourse(course) });
   }),
 
   // PUT /courses/:id
@@ -45,7 +46,7 @@ export const courseController = {
       (req as any).body,
       thumbnailFile
     );
-    res.json({ success: true, data: course });
+    res.json({ success: true, data: presentCourse(course) });
   }),
 
   // DELETE /courses/:id

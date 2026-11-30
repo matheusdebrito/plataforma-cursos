@@ -17,7 +17,8 @@ export const globalRateLimiter = rateLimit({
   // Não contar requisições com erro 4xx (evita bloqueio por tentativas inválidas)
   skipFailedRequests: false,
   // Skip para health checks
-  skip: (req) => req.path === `${env.API_PREFIX}/health`,
+  skip: (req) => req.path === `${env.API_PREFIX}/health` ||
+    ((req.method === 'GET' || req.method === 'HEAD') && req.path.startsWith(`${env.API_PREFIX}/media/`)),
 });
 
 // Rate limiter específico para auth (mais restritivo)

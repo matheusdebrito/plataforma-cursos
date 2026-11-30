@@ -59,6 +59,7 @@ export class CourseService {
       throw new AppError('Sem permissão para editar este curso', 403);
     }
 
+    if (!thumbnailFile && Object.keys(data).length === 0) throw new AppError('Informe ao menos um campo', 400);
     const { removeThumbnail, ...courseData } = data;
     const oldCourse = await courseRepository.findById(courseId, userId);
     if (!oldCourse) throw new AppError('Curso não encontrado', 404);

@@ -87,6 +87,7 @@ export class LessonService {
       throw new AppError('Sem permissão para editar esta aula', 403);
     }
 
+    if (!videoFile && Object.keys(data).length === 0) throw new AppError('Informe ao menos um campo', 400);
     let videoUrl: string | undefined;
     let videoStorageType: 'LOCAL' | 'S3' | undefined;
 
