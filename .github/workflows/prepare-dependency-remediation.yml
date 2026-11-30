@@ -24,14 +24,17 @@ jobs:
         shell: bash
         run: |
           node --input-type=module - <<'NODE'
-          import {readFileSync,writeFileSync} from 'node:fs';
+          import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';
           import {execFileSync} from 'node:child_process';
           const project=process.cwd().split('/').at(-1);
           const p=JSON.parse(readFileSync('package.json','utf8'));
+          const original=JSON.parse(JSON.stringify(p));
+          const lock=JSON.parse(readFileSync('package-lock.json','utf8'));
           // Versions identified in the actual npm audit reports.
           p.devDependencies.vitest='5.1.2';
           if(project==='backend'){
             p.dependencies.zod='4.6.7';
+            p.devDependencies.vite='8.4.0';
             p.dependencies.multer='^2.0.0';
             p.devDependencies['@types/multer']='^2.0.0';
           } else {
@@ -44,8 +47,23 @@ jobs:
             for(const key of Object.keys(p.devDependencies)) if(key==='storybook'||key.startsWith('@storybook/')) delete p.devDependencies[key];
             delete p.scripts.storybook; delete p.scripts['build:storybook'];
           }
+          // Resolve a clean graph because the previous lock contains incompatible
+          // major-version peers. Pin unchanged direct dependencies during
+          // resolution; restore their original manifest ranges afterwards.
+          writeFileSync('requested-package.json',JSON.stringify(p,null,2)+'\n');
+          for(const section of ['dependencies','devDependencies']){
+            for(const name of Object.keys(p[section]??{})){
+              if(p[section][name]===original[section]?.[name]){
+                const version=lock.packages['node_modules/'+name]?.version;
+                if(version&&/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) p[section][name]=version;
+              }
+            }
+          }
           writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          unlinkSync('package-lock.json');
           NODE
+          npm install --package-lock-only --ignore-scripts --no-audit
+          mv requested-package.json package.json
           npm install --package-lock-only --ignore-scripts --no-audit
           npm audit --audit-level=high --json > audit-proposed.json || true
           node --input-type=module - <<'NODE'
