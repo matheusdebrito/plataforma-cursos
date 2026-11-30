@@ -35,7 +35,7 @@ export function CourseCard({ course }: { course: Course }) {
   const percent = progress?.progressPercent ?? 0;
   const started = !!progress?.lastLesson || completed > 0;
   return (
-    <Link to={`/courses/${course.id}`} className="group block min-w-0 overflow-hidden rounded-xl border border-border bg-bg-secondary text-text-primary hover:border-primary">
+    <Link to={started && percent < 100 && progress?.lastLesson ? `/courses/${course.id}/lessons/${progress.lastLesson.id}` : `/courses/${course.id}`} className="group block min-w-0 overflow-hidden rounded-xl border border-border bg-bg-secondary text-text-primary hover:border-primary">
       <Cover url={course.thumbnailUrl} className="aspect-video w-full" />
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap gap-2">

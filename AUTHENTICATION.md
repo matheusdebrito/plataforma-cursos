@@ -547,3 +547,5 @@ describe('Auth Flow', () => {
 - [ ] CORS configurado apenas para frontend
 - [ ] Logout revoga refresh token no banco
 - [ ] Logout everywhere (revoga todos tokens do user)
+
+> Atualização PR #2: consulte docs/DECISOES-TECNICAS.md e docs/VALIDACAO.md para os contratos alterados e o estado de validação. Refresh por POST, mídia privada por GET /api/v1/media/lessons/:id e /api/v1/media/courses/:id (sessão HttpOnly + autorização), listagem com status/sort e GET /api/v1/courses/summary. Upload temporário e sem servir /uploads publicamente. A entrega está em draft, não homologada.

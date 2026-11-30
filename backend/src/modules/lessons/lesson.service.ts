@@ -135,6 +135,10 @@ export class LessonService {
 
     // Verifica se todas as aulas pertencem ao curso
     const lessonIds = data.lessons.map((l) => l.id);
+    const positions = data.lessons.map((l) => l.orderIndex);
+    if (new Set(lessonIds).size !== lessonIds.length || new Set(positions).size !== positions.length) {
+      throw new AppError('Aulas e posições não podem se repetir na reordenação', 400);
+    }
     const lessons = await lessonRepository.findByCourse(courseId);
     const lessonIdsInCourse = new Set(lessons.map((l) => l.id));
 

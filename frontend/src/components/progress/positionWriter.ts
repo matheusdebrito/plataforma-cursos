@@ -27,7 +27,11 @@ export function createPositionWriter(
       pending = Math.floor(seconds);
       if (!active) {
         // Microtask: garante que active seja atribuída antes de drain começar.
-        active = Promise.resolve().then(drain).finally(() => { active = undefined; });
+        active = Promise.resolve().then(async () => {
+          try {
+            do { await drain(); } while (pending !== undefined);
+          } finally { active = undefined; }
+        });
       }
       return active;
     },

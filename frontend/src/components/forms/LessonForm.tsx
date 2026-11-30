@@ -175,21 +175,11 @@ export const LessonForm = ({
         fullWidth
       />
 
-      <div>
-        <label className="mb-2 block text-sm font-medium text-text-secondary">Ordem da Aula</label>
-        <select
-          name="orderIndex"
-          value={formData.orderIndex}
-          onChange={handleChange}
-          className="w-full rounded-lg border border-border bg-bg-primary px-4 py-2.5 text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
-        >
-          {[...Array(Math.max(50, nextOrderIndex + 1, formData.orderIndex + 1))].map((_, i) => (
-            <option key={i} value={i}>
-              {i + 1}ª posição
-            </option>
-          ))}
-        </select>
-      </div>
+      <Input label="Posição da aula" name="orderIndex" type="number" min={1} max={2147483647} step={1}
+        value={formData.orderIndex + 1} onChange={(event) => {
+          const value = Math.floor(Number(event.target.value));
+          setFormData((previous) => ({ ...previous, orderIndex: Math.max(0, Math.min(2147483646, value - 1)) }));
+        }} fullWidth />
 
       {/* Video Upload */}
       <div className="space-y-3">

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Library, FolderCog, X } from 'lucide-react';
+import { Home, Library, FolderOpen, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Avatar } from '../ui/Avatar';
 import { Brand } from './Brand';
@@ -12,7 +12,7 @@ const groups = [
     { path: '/courses', label: 'Meus cursos', icon: Library },
   ] },
   { label: 'Gerenciamento', items: [
-    { path: '/manage/courses', label: 'Gerenciar cursos', icon: FolderCog },
+    { path: '/manage/courses', label: 'Gerenciar cursos', icon: FolderOpen },
   ] },
 ];
 
