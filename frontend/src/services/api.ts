@@ -52,18 +52,21 @@ export function refreshAccessToken(): Promise<string> {
     const { data } = await refreshClient.post<{ success: boolean; data: { accessToken: string } }>(
       '/auth/refresh'
     );
-      if (!sameSession(boundary) || localStorage.getItem('accessToken') !== previousToken) {
-        throw new Error('Sessão alterada durante a renovação');
-      }
-      const token = data.data?.accessToken;
-      if (!data.success || !token) throw new Error('Resposta de renovação inválida');
-      writeToken(token);
-      return token;
+    if (!sameSession(boundary) || localStorage.getItem('accessToken') !== previousToken) {
+      throw new Error('Sessão alterada durante a renovação');
+    }
+    const token = data.data?.accessToken;
+    if (!data.success || !token) throw new Error('Resposta de renovação inválida');
+    writeToken(token);
+    return token;
   };
-  const pending = typeof navigator !== 'undefined' && navigator.locks
-    ? navigator.locks.request('cursos:refresh', renew)
-    : renew();
-  const promise = pending.catch((error: unknown) => {
+  const pending = Promise.resolve(
+    typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('cursos:refresh', renew)
+      : renew()
+  );
+  const promise = pending
+    .catch((error: unknown) => {
       if (sameSession(boundary) && localStorage.getItem('accessToken') === previousToken) {
         // Não apagar sessão por falha de rede/servidor transitória.
         if (axios.isAxiosError(error) && error.response?.status === 401) replaceSession(null);
@@ -84,15 +87,21 @@ type SessionRequest = InternalAxiosRequestConfig & {
 };
 
 const noRefresh = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/auth/password']);
-api.interceptors.request.use((config: SessionRequest) => {
-  if (config._boundary && !sameSession(config._boundary)) throw new Error('Sessão alterada');
-  config._boundary = sessionBoundary();
-  const token = localStorage.getItem('accessToken');
-  config._sentToken = token;
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
-  else config.headers.delete('Authorization');
-  return config;
-}, (error: unknown) => { throw error; }, { synchronous: true });
+api.interceptors.request.use(
+  (config: SessionRequest) => {
+    if (config._boundary && !sameSession(config._boundary)) throw new Error('Sessão alterada');
+    config._boundary = sessionBoundary();
+    const token = localStorage.getItem('accessToken');
+    config._sentToken = token;
+    if (token) config.headers.set('Authorization', `Bearer ${token}`);
+    else config.headers.delete('Authorization');
+    return config;
+  },
+  (error: unknown) => {
+    throw error;
+  },
+  { synchronous: true }
+);
 
 api.interceptors.response.use(
   (response) => {

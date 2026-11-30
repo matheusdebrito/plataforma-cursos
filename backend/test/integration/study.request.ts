@@ -144,6 +144,25 @@ describe('Plataforma pessoal - contratos essenciais com PostgreSQL real', () => 
     expect((await response.arrayBuffer()).byteLength).toBe(16);
   });
 
+  it('preserva um vídeo válido durante substituições concorrentes', async () => {
+    const course = await createCourse(owner);
+    const lesson = await createLesson(owner, course);
+    const replacement = (marker: number) => {
+      const form = new FormData();
+      const bytes = Uint8Array.from([0, 0, 0, 16, 102, 116, 121, 112, 105, 115, 111, 109, marker, 0, 0, 0]);
+      form.append('video', new Blob([bytes], { type: 'video/mp4' }), 'replacement.mp4');
+      return req('/courses/' + course + '/lessons/' + lesson.id, 'PUT', owner, form);
+    };
+    const results = await Promise.all([replacement(1), replacement(2)]);
+    expect(results.some((response) => response.status === 200)).toBe(true);
+    for (const response of results) expect([200, 409]).toContain(response.status);
+    const current = await req('/media/lessons/' + lesson.id, 'GET', owner);
+    expect(current.status).toBe(200);
+    const bytes = new Uint8Array(await current.arrayBuffer());
+    expect(bytes).toHaveLength(16);
+    expect([1, 2]).toContain(bytes[12]);
+  });
+
   it('consome um refresh token uma única vez mesmo com requisições simultâneas', async () => {
     const session = await register();
     const responses = await Promise.all([req('/auth/refresh', 'POST', session), req('/auth/refresh', 'POST', session)]);

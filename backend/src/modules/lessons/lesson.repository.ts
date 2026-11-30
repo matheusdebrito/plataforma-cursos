@@ -4,6 +4,7 @@ import { prisma } from '../../config/database';
 import { getStorageProvider } from '../../config/storage';
 import { storageKeyFromUrl } from '../../utils/storage/keys';
 import type { ReorderLessonsDTO } from './lesson.types';
+import { courseEditAccess } from '../courses/course-status';
 
 export const lessonRepository = {
   // Listar aulas do curso
@@ -35,6 +36,7 @@ export const lessonRepository = {
   // Criar aula
   async create(
     courseId: string,
+    userId: string,
     data: {
       title: string;
       description?: string;
@@ -46,7 +48,7 @@ export const lessonRepository = {
   ) {
     return prisma.lesson.create({
       data: {
-        courseId,
+        course: { connect: { id: courseId, ...courseEditAccess(userId) } },
         ...data,
         videoUrl: data.videoUrl || '',
       },
@@ -56,6 +58,8 @@ export const lessonRepository = {
   // Atualizar aula
   async update(
     lessonId: string,
+    courseId: string,
+    userId: string,
     data: {
       title?: string;
       description?: string;
@@ -63,17 +67,23 @@ export const lessonRepository = {
       videoStorageType?: 'LOCAL' | 'S3';
       durationSeconds?: number | null;
       orderIndex?: number;
-    }
+    },
+    expectedMedia: { videoUrl: string; videoStorageType: 'LOCAL' | 'S3' }
   ) {
     return prisma.lesson.update({
-      where: { id: lessonId },
+      where: {
+        id: lessonId,
+        courseId,
+        course: courseEditAccess(userId),
+        ...(data.videoUrl !== undefined ? expectedMedia : {}),
+      },
       data,
     });
   },
 
   // Deletar aula
-  async delete(lessonId: string) {
-    return prisma.lesson.delete({ where: { id: lessonId } });
+  async delete(lessonId: string, courseId: string, userId: string) {
+    return prisma.lesson.delete({ where: { id: lessonId, courseId, course: courseEditAccess(userId) } });
   },
 
   // Reordenar aulas (transação)

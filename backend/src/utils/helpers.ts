@@ -44,7 +44,8 @@ export const validatePasswordStrength = (
   password: string
 ): { valid: boolean; message?: string } => {
   if (password.length < 8) return { valid: false, message: 'Mínimo 8 caracteres' };
-  if (Buffer.byteLength(password, 'utf8') > 72) return { valid: false, message: 'Senha deve ter no máximo 72 bytes em UTF-8' };
+  if (Buffer.byteLength(password, 'utf8') > 72)
+    return { valid: false, message: 'Senha deve ter no máximo 72 bytes em UTF-8' };
   if (!/[A-Z]/.test(password)) return { valid: false, message: 'Pelo menos uma maiúscula' };
   if (!/[a-z]/.test(password)) return { valid: false, message: 'Pelo menos uma minúscula' };
   if (!/[0-9]/.test(password)) return { valid: false, message: 'Pelo menos um número' };

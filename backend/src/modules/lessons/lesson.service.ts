@@ -1,5 +1,6 @@
 // Service de Lessons
 
+import { Prisma } from '@prisma/client';
 import { lessonRepository } from './lesson.repository';
 import { courseRepository } from '../courses/course.repository';
 import { getStorageProvider } from '../../config/storage';
@@ -66,7 +67,14 @@ export class LessonService {
       videoStorageType = env.STORAGE_TYPE === 's3' ? 'S3' : 'LOCAL';
     }
 
-    return lessonRepository.create(courseId, { ...data, videoUrl, videoStorageType });
+    return lessonRepository.create(courseId, userId, { ...data, videoUrl, videoStorageType })
+      .catch(async (error: unknown) => {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2025', 'P2003'].includes(error.code)) {
+          if (videoUrl) await lessonRepository.deleteVideo(videoUrl, videoStorageType);
+          throw new AppError('Curso removido ou acesso revogado durante o upload', 409);
+        }
+        throw error;
+      });
   }
 
   // Atualizar aula
@@ -100,12 +108,19 @@ export class LessonService {
       videoStorageType = env.STORAGE_TYPE === 's3' ? 'S3' : 'LOCAL';
     }
 
-    const updated = await lessonRepository.update(lessonId, {
+    const updated = await lessonRepository.update(lessonId, courseId, userId, {
       ...data,
       videoUrl,
       videoStorageType,
       ...(videoFile ? { durationSeconds: null } : {}),
-    });
+    }, { videoUrl: lesson.videoUrl, videoStorageType: lesson.videoStorageType })
+      .catch(async (error: unknown) => {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+          if (videoUrl && videoStorageType) await lessonRepository.deleteVideo(videoUrl, videoStorageType);
+          throw new AppError('Aula alterada durante a edição ou acesso revogado', 409);
+        }
+        throw error;
+      });
     if (videoUrl && lesson.videoUrl && videoUrl !== lesson.videoUrl) {
       await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
     }
@@ -124,7 +139,7 @@ export class LessonService {
       throw new AppError('Sem permissão para deletar esta aula', 403);
     }
 
-    const deleted = await lessonRepository.delete(lessonId);
+    const deleted = await lessonRepository.delete(lessonId, courseId, userId);
     if (deleted.videoUrl)
       await lessonRepository.deleteVideo(deleted.videoUrl, deleted.videoStorageType);
     return deleted;

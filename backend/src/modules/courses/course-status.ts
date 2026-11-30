@@ -6,6 +6,10 @@ export function libraryAccess(userId: string): Prisma.CourseWhereInput {
   return { OR: [{ ownerId: userId }, { shares: { some: { userId } } }] };
 }
 
+export function courseEditAccess(userId: string): Prisma.CourseWhereInput {
+  return { OR: [{ ownerId: userId }, { shares: { some: { userId, permission: 'EDIT' } } }] };
+}
+
 export function courseStatusFilter(userId: string, status: CourseStatus): Prisma.CourseWhereInput {
   const completed: Prisma.CourseWhereInput = {
     lessons: { some: {}, every: { progresses: { some: { userId, completed: true } } } },

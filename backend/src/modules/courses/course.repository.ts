@@ -2,7 +2,7 @@
 
 import { prisma } from '../../config/database';
 import type { Prisma } from '@prisma/client';
-import { courseStatusFilter, libraryAccess } from './course-status';
+import { courseEditAccess, courseStatusFilter, libraryAccess } from './course-status';
 import { getStorageProvider } from '../../config/storage';
 import { storageKeyFromUrl } from '../../utils/storage/keys';
 import type { CourseListQuery, CourseWithRelations } from './course.types';
@@ -208,17 +208,23 @@ export const courseRepository = {
   // Atualizar curso
   async update(
     courseId: string,
-    data: { title?: string; description?: string; isPublic?: boolean; thumbnailUrl?: string | null }
+    userId: string,
+    data: { title?: string; description?: string; isPublic?: boolean; thumbnailUrl?: string | null },
+    expectedThumbnailUrl: string | null
   ) {
     return prisma.course.update({
-      where: { id: courseId },
+      where: {
+        id: courseId,
+        ...(data.isPublic !== undefined ? { ownerId: userId } : courseEditAccess(userId)),
+        ...(data.thumbnailUrl !== undefined ? { thumbnailUrl: expectedThumbnailUrl } : {}),
+      },
       data,
     });
   },
 
   // Deletar curso (cascade remove lessons e shares)
-  async delete(courseId: string) {
-    return prisma.course.delete({ where: { id: courseId } });
+  async delete(courseId: string, userId: string) {
+    return prisma.course.delete({ where: { id: courseId, ownerId: userId } });
   },
 
   // Verificar se usuário é owner
@@ -273,7 +279,8 @@ export const courseRepository = {
       const local = getStorageProvider('local');
       const localKey = storageKeyFromUrl(thumbnailUrl, local.getUrl(''), 'thumbnails', true);
       const storage = localKey ? local : getStorageProvider('s3');
-      const key = localKey ?? storageKeyFromUrl(thumbnailUrl, storage.getUrl(''), 'thumbnails', false);
+      const key =
+        localKey ?? storageKeyFromUrl(thumbnailUrl, storage.getUrl(''), 'thumbnails', false);
       if (!key) {
         console.warn('Capa antiga não reconhecida para limpeza');
         return;

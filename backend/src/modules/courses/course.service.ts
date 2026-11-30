@@ -1,5 +1,6 @@
 // Service de Courses
 
+import { Prisma } from '@prisma/client';
 import { courseRepository } from './course.repository';
 import { getStorageProvider } from '../../config/storage';
 import { AppError } from '../../utils/helpers';
@@ -87,7 +88,16 @@ export class CourseService {
       thumbnailUrl = null;
     }
     // Só remover o objeto anterior quando o banco confirmar a nova referência.
-    const updated = await courseRepository.update(courseId, { ...courseData, thumbnailUrl });
+    const updated = await courseRepository
+      .update(courseId, userId, { ...courseData, thumbnailUrl }, oldCourse.thumbnailUrl)
+      .catch(async (error: unknown) => {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+          if (thumbnailUrl) await courseRepository.deleteThumbnail(thumbnailUrl);
+          throw new AppError('Curso alterado durante a edição ou acesso revogado', 409);
+        }
+        // Em falha de resultado incerto, não apagar arquivo que pode estar referenciado.
+        throw error;
+      });
     if (
       thumbnailUrl !== undefined &&
       oldCourse.thumbnailUrl &&
@@ -106,12 +116,12 @@ export class CourseService {
     }
 
     const course = await courseRepository.findById(courseId, userId);
-    const deleted = await courseRepository.delete(courseId);
+    const deleted = await courseRepository.delete(courseId, userId);
     // O banco foi atualizado: falha de cleanup deixa órfão, não vídeo perdido.
     for (const lesson of course?.lessons ?? []) {
       await lessonRepository.deleteVideo(lesson.videoUrl, lesson.videoStorageType);
     }
-    if (course?.thumbnailUrl) await courseRepository.deleteThumbnail(course.thumbnailUrl);
+    if (deleted.thumbnailUrl) await courseRepository.deleteThumbnail(deleted.thumbnailUrl);
     return deleted;
   }
 

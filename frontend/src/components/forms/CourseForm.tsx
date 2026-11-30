@@ -140,7 +140,11 @@ export const CourseForm = () => {
   }
 
   if (isEditing && (courseError || !course || (!course.isOwner && course.permission !== 'EDIT'))) {
-    return <p role="alert" className="text-error">Não foi possível abrir o curso para edição.</p>;
+    return (
+      <p role="alert" className="text-error">
+        Não foi possível abrir o curso para edição.
+      </p>
+    );
   }
 
   return (
