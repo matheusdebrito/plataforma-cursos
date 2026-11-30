@@ -1,338 +1,133 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
-import { useUpdateVideoPosition, useCompleteLesson } from '../../hooks/useApi';
-import { formatDuration } from '../../utils';
+import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
+import { RotateCcw, RotateCw } from 'lucide-react';
+import { Button } from '../ui';
+import { useUpdateVideoPosition } from '../../hooks/useApi';
+import { useAuth } from '../../hooks/useAuth';
+import { sameSession, sessionBoundary } from '../../services/api';
+import type { LessonProgress } from '../../types/course';
+import { createPositionWriter } from './positionWriter';
 
 interface VideoPlayerProps {
   lessonId: string;
   videoUrl: string;
   durationSeconds?: number;
+  initialProgress?: LessonProgress;
   onEnded?: () => void;
   className?: string;
 }
 
-export const VideoPlayer = ({
-  lessonId,
-  videoUrl,
-  onEnded,
-  className,
-}: VideoPlayerProps) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const { mutate: updatePosition } = useUpdateVideoPosition();
-  const { mutate: completeLesson } = useCompleteLesson();
-  const [watchedSeconds, setWatchedSeconds] = useState(0);
-  const savePositionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showControls, setShowControls] = useState(true);
-  const controlsTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+type LocalPosition = { seconds: number; at: number };
 
-  // Carregar posição salva
-  useEffect(() => {
-    const saved = localStorage.getItem(`video_pos_${lessonId}`);
-    if (saved && videoRef.current) {
-      videoRef.current.currentTime = parseInt(saved, 10);
-    }
-  }, [lessonId]);
+export function VideoPlayer({ lessonId, videoUrl, initialProgress, onEnded, className }: VideoPlayerProps) {
+  const video = useRef<HTMLVideoElement>(null);
+  const { user } = useAuth();
+  const key = 'cursos:position:' + (user?.id ?? '') + ':' + lessonId;
+  const { mutateAsync } = useUpdateVideoPosition();
+  const boundary = useRef(sessionBoundary());
+  const mounted = useRef(true);
+  const restored = useRef(false);
+  const latest = useRef<number | undefined>(undefined);
+  const lastRequest = useRef(Date.now());
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [mediaError, setMediaError] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const writer = useRef<ReturnType<typeof createPositionWriter> | null>(null);
 
-  const handleLoadedMetadata = () => {
-    if (videoRef.current) {
-      setDuration(videoRef.current.duration);
-    }
+  if (!writer.current) {
+    writer.current = createPositionWriter(async (seconds) => {
+      if (!user?.id || !sameSession(boundary.current)) throw new Error('Sessão alterada');
+      await mutateAsync({ lessonId, watchedSeconds: seconds });
+      try {
+        const stored = JSON.parse(localStorage.getItem(key) || 'null') as LocalPosition | null;
+        if (stored?.seconds === seconds) localStorage.removeItem(key);
+      } catch { /* a posição no servidor já está salva */ }
+    }, (next) => { if (mounted.current) setStatus(next); });
+  }
+
+  const submit = () => {
+    if (latest.current === undefined || !sameSession(boundary.current)) return;
+    lastRequest.current = Date.now();
+    void writer.current?.submit(latest.current);
   };
 
-  const handleTimeUpdate = useCallback(() => {
-    if (!videoRef.current) return;
-    const time = videoRef.current.currentTime;
-    setCurrentTime(time);
-    setWatchedSeconds(Math.floor(time));
-    setProgress((time / duration) * 100);
-  }, [duration]);
-
-  // Salva posição (debounced para API)
   useEffect(() => {
-    if (watchedSeconds > 0) {
-      localStorage.setItem(`video_pos_${lessonId}`, watchedSeconds.toString());
-      if (savePositionTimer.current) clearTimeout(savePositionTimer.current);
-      savePositionTimer.current = setTimeout(() => {
-        updatePosition({ lessonId, watchedSeconds });
-      }, 2000);
-    }
+    mounted.current = true;
+    const onPageHide = () => submit();
+    window.addEventListener('pagehide', onPageHide);
     return () => {
-      if (savePositionTimer.current) clearTimeout(savePositionTimer.current);
+      mounted.current = false;
+      window.removeEventListener('pagehide', onPageHide);
+      submit();
     };
-  }, [watchedSeconds, lessonId, updatePosition]);
+    // A instância é remontada por aula/URL. O último valor reside na ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handleEnded = () => {
-    setIsPlaying(false);
-    if (duration && watchedSeconds >= duration * 0.9) {
-      completeLesson(lessonId);
-      onEnded?.();
-    }
-  };
-
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (videoRef.current && duration) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const percent = (e.clientX - rect.left) / rect.width;
-      const newTime = percent * duration;
-      videoRef.current.currentTime = newTime;
-      setCurrentTime(newTime);
-      setProgress(percent * 100);
-    }
-  };
-
-  const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
+  function restore() {
+    const el = video.current;
+    if (!el || restored.current || !Number.isFinite(el.duration)) return;
+    restored.current = true;
+    let seconds = initialProgress?.watchedSeconds ?? 0;
+    try {
+      const stored = JSON.parse(localStorage.getItem(key) || 'null') as LocalPosition | null;
+      const serverAt = initialProgress ? Date.parse(initialProgress.updatedAt) : 0;
+      if (stored && Number.isFinite(stored.seconds) && stored.seconds >= 0 && stored.at > serverAt) {
+        seconds = stored.seconds;
       }
-      setIsPlaying(!isPlaying);
+    } catch { /* fallback para a posição persistida no servidor */ }
+    el.currentTime = Math.min(Math.max(0, seconds), el.duration);
+    el.playbackRate = speed;
+    setReady(true);
+  }
+
+  function remember(flush = false) {
+    const el = video.current;
+    if (!el || !restored.current || !Number.isFinite(el.currentTime) || !sameSession(boundary.current)) return;
+    const seconds = Math.floor(el.currentTime);
+    if (latest.current !== seconds) {
+      latest.current = seconds;
+      try { localStorage.setItem(key, JSON.stringify({ seconds, at: Date.now() })); } catch { /* servidor permanece disponível */ }
     }
+    if (flush || Date.now() - lastRequest.current >= 15000) submit();
+  }
+
+  const seek = (offset: number) => {
+    const el = video.current;
+    if (el && Number.isFinite(el.duration)) el.currentTime = Math.max(0, Math.min(el.duration, el.currentTime + offset));
   };
 
-  const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
-  const toggleFullscreen = () => {
-    const container = videoRef.current?.parentElement;
-    if (container && !isFullscreen) {
-      container.requestFullscreen?.();
-    } else if (isFullscreen) {
-      document.exitFullscreen?.();
-    }
-    setIsFullscreen(!isFullscreen);
-  };
-
-  const skip = (seconds: number) => {
-    if (videoRef.current) {
-      videoRef.current.currentTime = Math.max(
-        0,
-        Math.min(duration, videoRef.current.currentTime + seconds)
-      );
-    }
-  };
-
-  // Auto-hide controls
-  useEffect(() => {
-    if (isPlaying) {
-      setShowControls(true);
-      if (controlsTimeout.current) clearTimeout(controlsTimeout.current);
-      controlsTimeout.current = setTimeout(() => setShowControls(false), 3000);
-    }
-    return () => {
-      if (controlsTimeout.current) clearTimeout(controlsTimeout.current);
-    };
-  }, [isPlaying]);
+  if (!videoUrl) return <div className="flex aspect-video items-center justify-center rounded-xl bg-bg-tertiary p-4 text-text-muted">Vídeo não disponível.</div>;
 
   return (
-    <div
-      className={clsx(
-        'relative aspect-video w-full overflow-hidden rounded-lg bg-black',
-        className
-      )}
-      onMouseEnter={() => setShowControls(true)}
-      onMouseLeave={() => setShowControls(false)}
-    >
-      <video
-        ref={videoRef}
-        src={videoUrl}
-        onLoadedMetadata={handleLoadedMetadata}
-        onTimeUpdate={handleTimeUpdate}
-        onEnded={handleEnded}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onWaiting={() => setIsPlaying(false)}
-        onClick={togglePlay}
-        className="h-full w-full object-contain"
-        playsInline
+    <div className={clsx('space-y-3', className)}>
+      <video ref={video} src={videoUrl} controls playsInline preload="metadata" aria-label="Vídeo da aula"
+        className="aspect-video w-full rounded-xl bg-black object-contain"
+        onLoadedMetadata={restore}
+        onTimeUpdate={() => remember()}
+        onPause={() => remember(true)}
+        onSeeked={() => remember(true)}
+        onEnded={() => { remember(true); onEnded?.(); }}
+        onError={() => { setMediaError(true); setReady(false); }}
+        onRateChange={() => { if (video.current) setSpeed(video.current.playbackRate); }}
       />
-
-      {!videoUrl && (
-        <div className="absolute inset-0 flex items-center justify-center text-white">
-          <div className="text-center">
-            <span className="mb-2 block text-xl">Vídeo não disponível</span>
-            <p className="text-gray-400">Este vídeo ainda não foi enviado.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Custom Controls */}
-      <div
-        className={clsx(
-          'absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4',
-          'transition-opacity duration-300',
-          showControls ? 'opacity-100' : 'pointer-events-none opacity-0'
-        )}
-      >
-        {/* Progress Bar */}
-        <div className="relative mb-3 h-2 cursor-pointer" onClick={handleSeek}>
-          <div className="h-full w-full overflow-hidden rounded-full bg-white/20">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-100"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <div
-            className="absolute left-0 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-0 shadow-lg transition-opacity hover:opacity-100"
-            style={{ left: `${progress}%` }}
-          />
-        </div>
-
-        {/* Time & Controls */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-sm text-white/80">
-              {formatDuration(currentTime)} / {formatDuration(duration)}
-            </span>
-          </div>
-
-          <div className="flex flex-1 items-center justify-center gap-4">
-            <button
-              onClick={() => skip(-10)}
-              className="p-2 text-white/80 transition-colors hover:text-white"
-              aria-label="Voltar 10s"
-            >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M11 17l-5-5m0 0l5-5m-5 5h12"
-                />
-              </svg>
-            </button>
-            <button
-              onClick={togglePlay}
-              className="rounded-full bg-white/10 p-3 transition-colors hover:bg-white/20"
-              aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
-            >
-              {isPlaying ? (
-                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              ) : (
-                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              )}
-            </button>
-            <button
-              onClick={() => skip(10)}
-              className="p-2 text-white/80 transition-colors hover:text-white"
-              aria-label="Avançar 10s"
-            >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 17l5-5m0 0l-5-5m5 5H6"
-                />
-              </svg>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={toggleMute}
-              className="p-2 text-white/80 transition-colors hover:text-white"
-              aria-label={isMuted ? 'Ativar som' : 'Mutar'}
-            >
-              {isMuted || volume === 0 ? (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"
-                  />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
-                  />
-                </svg>
-              )}
-            </button>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.1"
-              value={volume}
-              onChange={(e) => {
-                const vol = parseFloat(e.target.value);
-                setVolume(vol);
-                if (videoRef.current) {
-                  videoRef.current.volume = vol;
-                  videoRef.current.muted = vol === 0;
-                }
-                setIsMuted(vol === 0);
-              }}
-              className="h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/20 accent-primary"
-            />
-            <button
-              onClick={toggleFullscreen}
-              className="p-2 text-white/80 transition-colors hover:text-white"
-              aria-label={isFullscreen ? 'Sair tela cheia' : 'Tela cheia'}
-            >
-              {isFullscreen ? (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 8V4m0 0h4M4 4h4m0 0l3 3m-3 0V8m0 0l-3-3m3 3h4m-4 0l3-3m0 0l-3 3m-3 0v4"
-                  />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 8V4m0 0h4M4 4h4m0 0l3 3m-3 0V8m0 0l-3-3m3 3h4m-4 0l3-3m0 0l-3 3m-3 0v4"
-                  />
-                </svg>
-              )}
-            </button>
-          </div>
-        </div>
+      {mediaError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-error bg-error-light p-3 text-sm text-error">
+        <span>Não foi possível carregar o vídeo. Verifique o arquivo e a sessão.</span>
+        <Button size="sm" variant="secondary" onClick={() => { restored.current = false; setMediaError(false); video.current?.load(); }}>Tentar novamente</Button>
+      </div>}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-secondary p-3">
+        <Button size="sm" variant="secondary" disabled={!ready} onClick={() => seek(-10)} leftIcon={<RotateCcw size={15} />}>10 s</Button>
+        <Button size="sm" variant="secondary" disabled={!ready} onClick={() => seek(10)} leftIcon={<RotateCw size={15} />}>10 s</Button>
+        <label className="flex items-center gap-2 text-sm text-text-secondary">Velocidade
+          <select disabled={!ready} className="rounded-lg border border-border bg-bg-primary p-2 text-text-primary" value={speed}
+            onChange={(event) => { const value = Number(event.target.value); setSpeed(value); if (video.current) video.current.playbackRate = value; }}>
+            {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => <option key={value} value={value}>{value}×</option>)}
+          </select>
+        </label>
+        <span role="status" className="ml-auto text-xs text-text-muted">{status === 'saving' ? 'Salvando posição…' : status === 'saved' ? 'Posição salva' : status === 'error' ? 'Não foi possível sincronizar' : 'Salvamento automático'}</span>
+        {status === 'error' && <Button size="sm" variant="ghost" onClick={submit}>Tentar salvar</Button>}
       </div>
-
-      {/* Progress Saved Indicator */}
-      {watchedSeconds > 0 && (
-        <div className="absolute bottom-8 left-4 rounded bg-black/50 px-2 py-1 text-sm text-white/80">
-          Retomado em {formatDuration(watchedSeconds)}
-        </div>
-      )}
     </div>
   );
-};
+}

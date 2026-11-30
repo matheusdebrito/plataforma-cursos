@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, CircleCheck, Library, PlayCircle, GraduationCap } from 'lucide-react';
+import { BookOpen, CheckCircle, Library, PlayCircle, GraduationCap } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useCourses, useDashboardSummary } from '../hooks/useApi';
 import { Button, Spinner } from '../components/ui';
@@ -13,7 +13,7 @@ export function DashboardPage() {
     { label: 'Cursos na biblioteca', value: summary.data.totalCourses, Icon: Library },
     { label: 'Em andamento', value: summary.data.inProgressCourses, Icon: PlayCircle },
     { label: 'Cursos concluídos', value: summary.data.completedCourses, Icon: GraduationCap },
-    { label: 'Aulas concluídas', value: summary.data.completedLessons, Icon: CircleCheck },
+    { label: 'Aulas concluídas de ' + summary.data.totalLessons, value: summary.data.completedLessons, Icon: CheckCircle },
   ] : [];
   return (
     <div className="mx-auto max-w-[1440px] space-y-8 p-4 sm:p-6 lg:p-8">

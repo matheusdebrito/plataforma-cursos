@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { authService } from '../services/auth';
-import { replaceSession, SESSION_EVENT } from '../services/api';
+import { replaceSession, SESSION_EVENT, SESSION_KEY } from '../services/api';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SafeUser } from '../types/user';
 
@@ -42,9 +42,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     window.addEventListener(SESSION_EVENT, onSession);
     const onStorage = (event: StorageEvent) => {
-      if (event.key === 'accessToken' && event.oldValue !== event.newValue) {
-        // Outra aba mudou a sessão; não exibir cache do usuário anterior.
+      if (event.key === SESSION_KEY && event.oldValue !== event.newValue) {
+        // Login/logout em outra aba, não uma simples renovação de access token.
         window.location.reload();
+      } else if (event.key === 'accessToken') {
+        onSession();
       }
     };
     window.addEventListener('storage', onStorage);
