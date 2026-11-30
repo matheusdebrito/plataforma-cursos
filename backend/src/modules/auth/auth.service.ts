@@ -1,5 +1,6 @@
 // Service de Autenticação - Lógica de negócio
 
+import { randomUUID } from 'node:crypto';
 import { authRepository } from './auth.repository';
 import { jwtService } from '../../config/jwt';
 import { AppError } from '../../utils/helpers';
@@ -16,21 +17,15 @@ export class AuthService {
       throw new AppError('Login já cadastrado', 409);
     }
 
-    // Cria usuário
+    // Cadastro e primeira sessão são gravados em uma única operação atômica.
+    // Falha ao persistir o token não deixa uma conta parcialmente criada.
+    const id = randomUUID();
+    const tokens = await jwtService.generateTokens(id, data.login);
     const user = await authRepository.create({
-      login: data.login,
-      password: data.password,
-      name: data.name,
+      id, login: data.login, password: data.password, name: data.name,
+      tokenHash: jwtService.hashRefreshToken(tokens.refreshToken),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
-
-    // Gera tokens
-    const tokens = await jwtService.generateTokens(user.id, user.login);
-    const refreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 dias
-
-    // Salva refresh token
-    await authRepository.saveRefreshToken(user.id, refreshTokenHash, expiresAt);
-
     return { user, ...tokens };
   }
 

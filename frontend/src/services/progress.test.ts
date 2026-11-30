@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
 }));
 
 describe('Contrato de progresso', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks(); });
   it('retorna os dados de progresso e não o envelope', async () => {
     const progress = { progressPercent: 50, totalLessons: 2, completedLessons: 1 };
     vi.mocked(api.get).mockResolvedValue({ data: { success: true, data: progress } });

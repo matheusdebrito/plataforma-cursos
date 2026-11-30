@@ -27,13 +27,15 @@ export const authRepository = {
   },
 
   // Criar usuário
-  async create(data: { login: string; password: string; name?: string }) {
+  async create(data: { id: string; login: string; password: string; name?: string; tokenHash: string; expiresAt: Date }) {
     const passwordHash = await hashPassword(data.password);
     return prisma.user.create({
       data: {
+        id: data.id,
         login: data.login,
         passwordHash,
         name: data.name,
+        refreshTokens: { create: { token: data.tokenHash, expiresAt: data.expiresAt } },
       },
       select: {
         id: true,
