@@ -7,7 +7,11 @@ import cookieParser from 'cookie-parser';
 import { env, isDevelopment, isProduction } from './config/env';
 import { router } from './routes';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
-import { globalRateLimiter, isPositionRequest, progressRateLimiter } from './middlewares/rateLimiter';
+import {
+  globalRateLimiter,
+  isPositionRequest,
+  progressRateLimiter,
+} from './middlewares/rateLimiter';
 
 export const createApp = () => {
   const app = express();

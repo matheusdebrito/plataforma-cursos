@@ -143,3 +143,17 @@ Primeiro fluxo recomendado: **integration-request-tests**, com banco de teste re
 
 ## Atualização — PR #2 (29/11/2026)
 A auditoria inicial permanece como evidência da base. Foi feita uma primeira implementação de correções para autenticação, perfil, progresso, storage, mídia, portas/seed/healthcheck, layout e biblioteca. O seed original apagava dados existentes em desenvolvimento; a nova versão não apaga dados e exige opt-in e senhas explícitas. Também foi detectada duplicação de players e perda de posição por debounce; substituídos por player único e gravação serializada. A ordenação agora é determinística para empates, a nova aula sugere posição ao final; índices duplicados em uma reordenação são rejeitados. Riscos residuais: refresh entre abas, acesso/token em localStorage, limpeza de órfãos e concorrência de storage, codecs/duração, permissões durante concorrência, exclusão definitiva, ausência de backup validado. Nenhum item deve ser classificado como resolvido/seguro em runtime sem executar os gates. Ver docs/PROGRESSO.md, docs/DECISOES-TECNICAS.md e docs/VALIDACAO.md.
+
+## Revisão e correções após CI (29/11/2026)
+
+| Severidade | Achado e causa | Correção e evidência |
+|---|---|---|
+| Alta | P2022: migration inicial omitia `refresh_tokens.revokedAt` e índice já no schema. Cadastro em duas gravações podia deixar conta sem sessão. | Migration aditiva e criação atômica. 4/4 request specs em 8018a0d; diff sem divergência; 9/9 em c4a8459. |
+| Alta | Edição/revogação e troca concorrente de mídia podiam executar usando autorização/referência desatualizadas; arquivo compartilhado podia ser removido. | Writes condicionados à ACL e referência anterior; limpeza após sucesso e quando não houver referências; 6/6 e depois 9/9 request specs. Storage S3, falha de rede e reconciliação de órfãos ainda pendentes. |
+| Alta | Limites de posição consumiam a cota global; exclusão do global podia deixar pedidos sem autenticação ilimitados. Upload por IP compartilhava cota entre contas. | Limite de posição antes da autenticação e upload por conta, mantendo global por IP. 9/9 request specs. |
+| Alta | Vulnerabilidades npm: Zod em produção; Vite/Vitest/Tinypool/Storybook no desenvolvimento. | Gates de auditoria de produção e árvore completa. Atualização frontend aec2585 com lock gerado pelo npm; resolução backend bloqueada por conflitos de peers em tentativas iniciais. Verificar auditoria do HEAD. |
+| Média | Refresh em abas distintas; promises no interceptor; truncamento de senha bcrypt; arredondamento prematuro para 100%. | Web Locks quando disponíveis, tipo corrigido, limite 72 bytes em senha nova, teste de 199/200 aulas, recuperação local de posição. Não homologado no navegador. |
+| Média | Formulário podia perder edição durante refetch ou permitir envio repetido; editor podia enviar mudança de visibilidade. | Estado preservado por curso, proteção de envio e visibilidade condicionada ao proprietário. Validação visual pendente. |
+| Média | Typecheck frontend dos testes e filtro Prisma incompatível; 68 arquivos não formatados. | Tipos e callbacks corrigidos, Prettier do próprio projeto, reexecução CI. Conferir gates finais. |
+
+Escopo da evidência: request specs reais em PostgreSQL isolado e mídia local (fixture de assinatura/Range, não decodificação), testes unitários e inspeção dirigida de segurança/contratos. Não é auditoria exaustiva de todos os cenários nem homologação visual. Sem acesso a banco/ambiente pessoal. Nenhuma nova funcionalidade de produto iniciada.

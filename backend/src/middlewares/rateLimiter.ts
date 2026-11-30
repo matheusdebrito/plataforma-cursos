@@ -5,9 +5,9 @@ import type { Request } from 'express';
 import { env } from '../config/env';
 
 export const isPositionRequest = (req: Request) =>
-  (req.method === 'POST' &&
-      req.path.startsWith(`${env.API_PREFIX}/lessons/`) &&
-      /^\/lessons\/[^/]+\/progress$/.test(req.path.slice(env.API_PREFIX.length)));
+  req.method === 'POST' &&
+  req.path.startsWith(`${env.API_PREFIX}/lessons/`) &&
+  /^\/lessons\/[^/]+\/progress$/.test(req.path.slice(env.API_PREFIX.length));
 
 // Rate limiter global
 export const globalRateLimiter = rateLimit({

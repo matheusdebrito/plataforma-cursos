@@ -11,12 +11,26 @@ Base: PR #1 (documentação, ainda não mesclada). Branch de implementação: fi
 - Interface: shell responsivo, marca provisória Minha Biblioteca, paleta claro/escuro, dashboard com agregados reais, biblioteca filtrável/paginada e gerenciamento de cursos, login/cadastro, player único e responsivo, conclusão manual/reversão, velocidade e navegação.
 - Testes: regressões unitárias/contrato de perfil, sessão, progresso, assinaturas e chaves de mídia, fila de gravações. Harness de request specs em PostgreSQL descartável + storage temporário, quatro cenários essenciais.
 
+## Segunda rodada: estabilização com CI real (29/11/2026)
+- Corrigida a divergência de migration que produzia Prisma P2022 no cadastro. Migration aditiva `20261130015000_refresh_token_revocation`: coluna nullable e índice de revogação. Migration original mantida.
+- Cadastro e primeira sessão persistidos atomicamente. Web Locks para coordenar refresh entre abas quando disponíveis; interceptor sem recursão; proteção de senha nova no limite de 72 bytes do bcrypt. Navegadores sem Web Locks e todos os fluxos visuais de sessão ainda precisam de teste.
+- Proteção de mídia referenciada por outros registros; substituições condicionais com revalidação de ACL e referência anterior; conflito HTTP 409; restauração da última posição após falha; percentual incompleto limitado a 99%.
+- Formulário de edição preserva alterações locais durante refetch; editor não modifica visibilidade; bloqueio de envio duplicado.
+- Limites de upload por conta autenticada com limite global por IP; posição com limite por IP antes de autenticação. Request specs usam contas distintas.
+- Prettier aplicado com a versão do projeto; erro de sintaxe causado pela máscara de logs ao recuperar a primeira formatação detectado e reparado no commit 6857e02. Auditorias npm para produção e árvore completa mantidas como gates obrigatórios.
+- Frontend: lockfile resolvido pelo npm sem force/legacy-peer-deps; React Router 7.18.7, Vite 8.4.0, Vitest 5.1.2 e plugin React 6.3.0; Storybook removido por não haver stories/configuração rastreadas. Imagens Docker frontend alinhadas ao Node 22. Compatibilidade e CI da atualização precisam de confirmação; resolução preliminar apontou zero altas/críticas e seis moderadas de ESLint.
+- Backend: auditoria inicial apontou Zod de produção alto e dependências de desenvolvimento altas/críticas. Resolução da atualização esbarrou em peers de Node; não usar --force nem reduzir a severidade do gate. Verificar estado final de dependências na árvore e nos logs do HEAD.
+
 ## Evidência e limites
-Commits de implementação: 77b8f59, dd068b4, a8082c7, 78d6ff6, 9a279e9, 782303e, 9186f33, 1e33a55 e revisões subsequentes no PR.
-Inspeção estática dos arquivos e comparação das revisões via GitHub: realizada. Clone local bloqueado por resolução DNS neste ambiente; Docker/PostgreSQL não disponíveis. Testes, lint, typecheck, build, integração e interface no navegador: NÃO VERIFICADOS. A suíte não foi declarada aprovada. Nenhuma migração ou seed foi executado, nenhum dado do usuário foi acessado.
+- Baseline 6725b25: backend 32/32 unitários; frontend 17/17; frontend typecheck/build falharam; integração bloqueada por P2022; formatação falhou em 68 arquivos.
+- 8018a0d: 4/4 request specs, migration aplicada exclusivamente no PostgreSQL efêmero, `prisma migrate diff --exit-code` sem diferença.
+- 6857e02: 6/6 request specs; backend 33/33 unitários. Verificação HTTP 416, conteúdo inválido e referência de mídia compartilhada.
+- c4a8459: 9/9 request specs em ambos os workflows; backend 33/33 unitários, typecheck/lint/build sem falha reportada, formatação de 2 arquivos e auditoria de dependências ainda reprovadas. Consultar Checks do commit para os logs.
+- aec2585: 9/9 request specs confirmados pelos checks. Atualização de dependências frontend em validação no CI.
+- A execução local ficou impedida por DNS e falta de Docker/PostgreSQL. CI real em GitHub Actions executa instalação, build, lint, typecheck, auditoria e integração. Não houve execução no navegador, Docker de produção, validação real S3 ou testes de vídeo decodificado. Nenhuma operação em base persistente, merge ou deploy.
 
 ## Próxima tarefa obrigatória
-Validar o PR #2 em ambiente com Node, npm e Docker. Executar os gates em docs/VALIDACAO.md e corrigir as falhas reais antes de ampliar o schema. Não mesclar os PRs enquanto houver falha bloqueante ou evidência insuficiente.
+Concluir remediação de dependências, formatar/revalidar as últimas alterações, verificar CI do SHA efetivo. Ainda é necessário testar navegador em ambos os temas e resoluções de 375/768/1024/1440, reprodução real, casos de falha de storage e demais riscos documentados. Não mesclar enquanto houver gate obrigatório pendente.
 
 ## Pendências de produto
 Módulos, categorias, lixeira/restauração, anotações, favoritos, materiais, histórico, estatísticas, configurações e backup/restore não estão implementados nesta entrega. Reprodução automática da próxima aula, metadados/duração confiáveis, E2E, testes de falhas de storage, CI e revisão visual abrangente dependem de validação e continuidade. A exclusão permanece definitiva, com confirmação; não simular lixeira.
