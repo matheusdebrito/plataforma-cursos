@@ -1,6 +1,5 @@
 import { LoginForm } from '../components/forms';
 
-
 export const LoginPage = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg-primary p-4">
