@@ -85,8 +85,8 @@ plataforma-cursos/
 |-------------|---------|----------|
 | `npm run typecheck` | ✅ 0 erros | ✅ 0 erros |
 | `npm run lint` | ✅ 0 erros / 0 warnings | ✅ 0 erros / 0 warnings |
-| `npm test` | ✅ 12 testes / 5 arquivos | ✅ 13 testes / 5 arquivos |
-| `npm run test:coverage` | ✅ 11,29% linhas | ✅ 3,80% linhas |
+| `npm test` | ✅ 12 testes / 5 arquivos | ✅ 14 testes / 6 arquivos |
+| `npm run test:coverage` | ✅ 11,29% linhas | ✅ 4,36% linhas |
 | `npm run build` | ✅ | ✅ |
 
 **Ambiente Docker**: `docker compose up -d --build` validado com Postgres em **localhost:5434**, migrações aplicadas (`prisma migrate deploy`) e seed executado.
@@ -134,7 +134,8 @@ registro → login/me → criar curso → criar aula com upload de vídeo → sa
 | Video Streaming (Range Requests) | Não implementado | Servir vídeo com `Range` para seek/streaming eficiente |
 | Extração de duração do vídeo | Não implementado | ffprobe no upload |
 | Avatar upload no perfil | Parcial | Backend suporta; frontend não integrado |
-| Upload com progresso real | Parcial | Backend não expõe progress events |
+| Upload com progresso real | ✅ | Barra de progresso (`onUploadProgress`) e drag-and-drop na criação/edição de aula |
+| Vídeos do seed | ⚠️ | Seed referencia `/uploads/videos/*.mp4` que não existem; aulas do curso demo não tocam |
 | Paginação/infinite scroll | Parcial | Dashboard usa paginação básica |
 | Recuperação de senha por e-mail | Não implementado | Apenas troca de senha logado |
 | Storybook | Dependência instalada | Sem `.storybook/` e sem stories |
@@ -147,14 +148,14 @@ registro → login/me → criar curso → criar aula com upload de vídeo → sa
 | Pacote | Framework | Arquivos | Testes | Cobertura (linhas) |
 |--------|-----------|----------|--------|--------------------|
 | Backend | Vitest | 5 | 12 | 11,29% |
-| Frontend | Vitest + RTL + jsdom | 5 | 13 | 3,80% |
+| Frontend | Vitest + RTL + jsdom | 6 | 14 | 4,36% |
 | E2E | — | Manual via API | Fluxo crítico | — |
 
 - `backend/vitest.config.ts`: ambiente node, coverage v8 (`text`, `html`, `lcov`)
 - `frontend/vitest.config.ts`: jsdom, setup `src/test/setup.ts`, coverage v8
 - Cobertura ainda **não bloqueia** o CI (sem thresholds)
 
-Cobertos hoje: validações Zod (cursos/aulas), helpers, jwt, middlewares de validação, serviços de cursos/aulas, formatters, Dropdown e tokenStore.
+Cobertos hoje: validações Zod (cursos/aulas), helpers, jwt, middlewares de validação, serviços de cursos/aulas, cliente axios (FormData), formatters, Dropdown e tokenStore.
 
 ---
 

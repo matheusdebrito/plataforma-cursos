@@ -5,9 +5,10 @@ import { tokenStore } from './tokenStore';
 // Instância axios com interceptors
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // Importante para cookies httpOnly (refresh token)
 });
+// Não definir Content-Type global: o Axios converte FormData em JSON se o
+// content-type padrão for application/json, descartando arquivos no upload.
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
