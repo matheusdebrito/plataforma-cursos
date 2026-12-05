@@ -14,7 +14,7 @@ import {
 
 const router = Router();
 
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 // Listar cursos
 router.get('/', validate(listCoursesSchema), courseController.list);

@@ -11,7 +11,7 @@ export class AppError extends Error {
   constructor(
     message: string,
     public statusCode: number = 500,
-    public details?: any
+    public details?: unknown
   ) {
     super(message);
     this.name = 'AppError';
@@ -61,7 +61,6 @@ export const sanitizeFileName = (name: string): string =>
     .replace(/[\u0300-\u036f]/g, '') // remove acentos
     .replace(/[^a-zA-Z0-9.-]/g, '_')
     .substring(0, 100);
-
 
 // ==========================================
 // IDs
@@ -115,9 +114,9 @@ export interface PaginatedResponse<T> {
   };
 }
 
-export const getPaginationParams = (query: any): PaginationParams => {
-  const page = Math.max(1, parseInt(query.page) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 10));
+export const getPaginationParams = (query: Record<string, unknown>): PaginationParams => {
+  const page = Math.max(1, parseInt(String(query['page'] ?? '')) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(String(query['limit'] ?? '')) || 10));
   return { page, limit };
 };
 
@@ -155,16 +154,19 @@ export interface SearchFilters {
 }
 
 export const parseSearchFilters = (
-  query: any,
+  query: Record<string, unknown>,
   defaultSortBy = 'createdAt',
   defaultSortOrder: 'asc' | 'desc' = 'desc'
 ): SearchFilters => {
   const { page, limit } = getPaginationParams(query);
+  const search = query['search'];
+  const sortBy = query['sortBy'];
+  const sortOrder = query['sortOrder'];
   return {
-    search: query.search?.trim(),
+    search: typeof search === 'string' ? search.trim() : undefined,
     page,
     limit,
-    sortBy: query.sortBy || defaultSortBy,
-    sortOrder: (query.sortOrder as 'asc' | 'desc') || defaultSortOrder,
+    sortBy: typeof sortBy === 'string' ? sortBy : defaultSortBy,
+    sortOrder: sortOrder === 'asc' || sortOrder === 'desc' ? sortOrder : defaultSortOrder,
   };
 };

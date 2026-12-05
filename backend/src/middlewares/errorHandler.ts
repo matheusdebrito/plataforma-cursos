@@ -3,10 +3,16 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
+import multer from 'multer';
 import { AppError } from '../utils/helpers';
 import { isDevelopment } from '../config/env';
 
-export const errorHandler = (err: Error, req: Request, res: Response, _next: NextFunction): void => {
+export const errorHandler = (
+  err: Error,
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): void => {
   // Log do erro
   console.error(`[ERROR] ${req.method} ${req.path}`, {
     message: err.message,
@@ -19,7 +25,7 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
     res.status(err.statusCode).json({
       success: false,
       error: err.message,
-      ...(err.details && { details: err.details }),
+      ...(err.details !== undefined ? { details: err.details } : {}),
     });
     return;
   }
@@ -39,10 +45,10 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
 
   // Prisma Errors
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    const prismaErr = err as any;
-    switch (prismaErr.code) {
+    switch (err.code) {
       case 'P2002': {
-        const field = (err.meta as any)?.target?.join(', ') || 'campo';
+        const target = err.meta?.['target'];
+        const field = Array.isArray(target) ? target.join(', ') : 'campo';
         res.status(409).json({ success: false, error: `${field} já existe` });
         return;
       }
@@ -68,9 +74,8 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
   }
 
   // Multer Errors (upload)
-  if (err.name === 'MulterError') {
-    const multerErr = err as any;
-    switch (multerErr.code) {
+  if (err instanceof multer.MulterError) {
+    switch (err.code) {
       case 'LIMIT_FILE_SIZE':
         res.status(413).json({ success: false, error: 'Arquivo muito grande' });
         return;

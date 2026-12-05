@@ -13,7 +13,7 @@ import {
 
 const router = Router({ mergeParams: true });
 
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 // Listar aulas
 router.get('/', lessonController.list);

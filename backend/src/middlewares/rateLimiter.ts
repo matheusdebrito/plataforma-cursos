@@ -1,8 +1,8 @@
 // Rate Limiting com express-rate-limit
 
 import rateLimit from 'express-rate-limit';
+import type { Request } from 'express';
 import { env } from '../config/env';
-
 
 // Rate limiter global
 export const globalRateLimiter = rateLimit({
@@ -32,7 +32,7 @@ export const authRateLimiter = rateLimit({
   legacyHeaders: false,
   // Não contar sucessos (apenas falhas)
   skipSuccessfulRequests: true,
-  keyGenerator: (req) => (req as any).ip || 'unknown',
+  keyGenerator: (req) => req.ip ?? 'unknown',
 });
 
 // Rate limiter para upload (mais restritivo)
@@ -64,7 +64,7 @@ export const createCustomRateLimiter = (options: {
   windowMs: number;
   max: number;
   message?: string;
-  keyGenerator?: (req: any) => string;
+  keyGenerator?: (req: Request) => string;
 }) => {
   return rateLimit({
     windowMs: options.windowMs,
@@ -75,6 +75,6 @@ export const createCustomRateLimiter = (options: {
     },
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: options.keyGenerator || ((req) => (req as any).ip || 'unknown'),
+    keyGenerator: options.keyGenerator || ((req) => req.ip ?? 'unknown'),
   });
 };

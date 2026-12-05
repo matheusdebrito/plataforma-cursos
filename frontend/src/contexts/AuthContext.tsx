@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useEffect, useState, ReactNode } from 'react';
 import { authService } from '../services/auth';
+import { tokenStore } from '../services/tokenStore';
 import type { SafeUser } from '../types/user';
 
 interface AuthContextType {
@@ -20,42 +21,67 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export type { AuthContextType };
 export { AuthContext };
 
+// Sessão restaurada via refresh token (cookie httpOnly) + /auth/me.
+// Promise única para evitar refresh duplicado (StrictMode) e rotação/reuse detection.
+let sessionBootstrap: Promise<SafeUser | null> | null = null;
+
+const bootstrapSession = (): Promise<SafeUser | null> => {
+  if (!sessionBootstrap) {
+    sessionBootstrap = authService
+      .refreshToken()
+      .then(({ accessToken }) => {
+        tokenStore.set(accessToken);
+        return authService.getMe();
+      })
+      .catch(() => {
+        tokenStore.clear();
+        return null;
+      });
+  }
+
+  return sessionBootstrap;
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<SafeUser | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(() =>
-    localStorage.getItem('accessToken')
-  );
+  // Access token vive apenas em memória (nunca localStorage).
+  const [accessToken, setAccessToken] = useState<string | null>(() => tokenStore.get());
   const [isLoading, setIsLoading] = useState(true);
 
-  // Inicializa - verifica se tem token e busca user
+  // Reflete renovações de token feitas pelo interceptor da API.
+  useEffect(() => tokenStore.subscribe(setAccessToken), []);
+
+  // Inicializa - tenta restaurar a sessão pelo refresh token httpOnly
   useEffect(() => {
+    let active = true;
+
     const init = async () => {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        try {
-          const userData = await authService.getMe();
-          setUser(userData);
-        } catch {
-          localStorage.removeItem('accessToken');
-          setAccessToken(null);
-        }
+      try {
+        const userData = await bootstrapSession();
+        if (active) setUser(userData);
+      } finally {
+        if (active) setIsLoading(false);
       }
-      setIsLoading(false);
     };
-    init();
+
+    void init();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (credentials: { login: string; password: string }) => {
     const { user: userData, accessToken: token } = await authService.login(credentials);
-    localStorage.setItem('accessToken', token);
-    setAccessToken(token);
+    tokenStore.set(token);
+    sessionBootstrap = Promise.resolve(userData);
     setUser(userData);
   };
 
   const register = async (data: { login: string; password: string; name?: string }) => {
     const { user: userData, accessToken: token } = await authService.register(data);
-    localStorage.setItem('accessToken', token);
-    setAccessToken(token);
+    tokenStore.set(token);
+    sessionBootstrap = Promise.resolve(userData);
     setUser(userData);
   };
 
@@ -63,16 +89,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await authService.logout();
     } finally {
-      localStorage.removeItem('accessToken');
-      setAccessToken(null);
+      tokenStore.clear();
+      sessionBootstrap = null;
       setUser(null);
     }
   };
 
   const refreshToken = async () => {
     const { accessToken: token } = await authService.refreshToken();
-    localStorage.setItem('accessToken', token);
-    setAccessToken(token);
+    tokenStore.set(token);
   };
 
   const updateProfile = async (data: { name?: string; avatarUrl?: string }) => {
@@ -97,10 +122,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth deve ser usado dentro de AuthProvider');
-  return context;
 };
