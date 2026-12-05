@@ -257,7 +257,7 @@ docker-compose up -d --build
 # Frontend: http://localhost:5173
 # Backend API: http://localhost:3001
 # pgAdmin: http://localhost:5050
-# PostgreSQL: localhost:5432
+# PostgreSQL: localhost:5434
 ```
 
 ---
