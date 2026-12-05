@@ -1,7 +1,7 @@
 # HANDOFF - Plataforma de Cursos
 
-> Documento de transição para continuidade do desenvolvimento.  
-> Última atualização: 2026-11-28
+> Documento de transição para continuidade do desenvolvimento.
+> Última atualização: 2026-12-05
 
 ---
 
@@ -10,76 +10,55 @@
 **Plataforma de Cursos** - Sistema web para criação e gerenciamento de cursos online com aulas em vídeo.
 
 ### Funcionalidades Principais
-- **Autenticação**: JWT (access token 15min + refresh token 7d em httpOnly cookie)
+- **Autenticação**: JWT (access token 15min em memória + refresh token 7d em cookie httpOnly)
 - **Cursos**: CRUD completo, thumbnail, público/privado
-- **Aulas**: CRUD dentro de cursos, upload de vídeo (até 500MB), reordenação (drag-and-drop)
+- **Aulas**: CRUD dentro de cursos, upload de vídeo (até 500MB), reordenação
 - **Compartilhamento**: Cursos compartilhados com permissões VIEW/EDIT
-- **Progresso do Usuário**:
-  - Marcar aula como concluída/não concluída
-  - Salvar posição do vídeo (timestamp) com resume automático
-  - Continuar assistindo da última aula
-  - Barra de progresso do curso (% concluído)
-- **Temas**: Light/Dark mode com persistência no localStorage
+- **Progresso do Usuário**: aula concluída, posição do vídeo (resume) e percentual do curso
+- **Temas**: Light/Dark com persistência no localStorage (somente o tema; nunca tokens)
 - **Responsivo**: Mobile-first (Tailwind CSS)
 
 ### Stack Tecnológica
 | Camada | Tecnologia |
 |--------|------------|
-| Frontend | React 18 + Vite + TypeScript + Tailwind CSS |
-| Backend | Express + TypeScript + Prisma ORM |
+| Frontend | React 18 + Vite + TypeScript + Tailwind CSS + React Query |
+| Backend | Express + TypeScript + Prisma ORM + Zod |
 | Database | PostgreSQL 16 |
 | Auth | JWT (HS256) + bcrypt cost 12 |
 | Storage | Abstração Local/S3/MinIO |
 | Container | Docker + Docker Compose |
+| Qualidade | ESLint + Prettier + Vitest (coverage v8) + GitHub Actions |
 
 ---
 
-## 2. Arquitetura Atual
+## 2. Arquitetura
 
 ```
 plataforma-cursos/
-├── docker-compose.yml          # Orquestração completa (dev)
-├── docker-compose.prod.yml     # Produção (nginx + SSL)
-├── .env / .env.example         # Variáveis de ambiente
+├── docker-compose.yml          # Postgres, pgAdmin, backend, frontend
+├── .env / .env.example         # Variáveis de ambiente (raiz)
+├── .github/workflows/ci.yml    # Pipeline de CI
 ├── backend/
-│   ├── Dockerfile / Dockerfile.prod
-│   ├── package.json / tsconfig.json
-│   ├── prisma/
-│   │   ├── schema.prisma       # Models: User, Course, Lesson, CourseShare, LessonProgress, CourseProgress, RefreshToken
-│   │   └── seed.ts
+│   ├── prisma/                 # schema.prisma, migrations, seed.ts
 │   └── src/
-│       ├── app.ts / server.ts  # Express setup
-│       ├── routes.ts           # Registro de rotas
-│       ├── config/             # env, database, jwt, storage
+│       ├── app.ts / server.ts
+│       ├── routes.ts
+│       ├── config/             # env, database, jwt
 │       ├── middlewares/        # auth, errorHandler, validation, rateLimiter, upload
 │       ├── utils/              # helpers, constants, storage abstraction
-│       └── modules/            # Domain modules
-│           ├── auth/           # Login, register, refresh, me, logout
-│           ├── users/          # Profile, stats
-│           ├── courses/        # CRUD + share + thumbnail
-│           ├── lessons/        # CRUD + reorder + video upload
-│           ├── progress/       # Video position, complete/uncomplete, course progress
-│           └── shares/         # Share/unshare course
+│       ├── types/              # express.d.ts
+│       └── modules/            # auth, users, courses, lessons, progress, shares
 └── frontend/
-    ├── Dockerfile / Dockerfile.prod
-    ├── nginx.conf              # Production reverse proxy
-    ├── package.json / tsconfig.json
-    ├── vite.config.ts / tailwind.config.js
+    ├── vite.config.ts / vitest.config.ts
     └── src/
-        ├── main.tsx / App.tsx  # Entry + routes
-        ├── components/
-        │   ├── ui/             # Button, Input, Card, Modal, Toast, Dropdown, Avatar, Spinner, Badge, Tabs, Tooltip
-        │   ├── layout/         # Header, Sidebar, Footer, ThemeToggle, ProtectedRoute, Layout
-        │   ├── forms/          # LoginForm, RegisterForm, CourseForm, LessonForm, ShareCourseForm
-        │   └── progress/       # VideoPlayer, LessonProgressBar, CourseProgressRing, LessonListItem, ContinueWatching
+        ├── components/         # ui, layout, forms, progress
         ├── contexts/           # AuthContext, ThemeContext
-        ├── hooks/              # useAuth, useTheme, useApi (React Query)
-        ├── services/           # api, auth, courses, lessons, progress, shares
-        ├── pages/              # LoginPage, RegisterPage, DashboardPage, CourseDetailPage, LessonPlayerPage, CourseFormPage, LessonsManagerPage, ShareCoursePage
-        ├── services/           # api, auth, courses, lessons, progress, shares
-        ├── styles/             # globals.css, variables.css, themes.css (CSS Variables + Tailwind darkMode: 'class')
-        ├── types/              # user, course, lesson, api
-        └── utils/              # formatters, validators, constants, hooks
+        ├── hooks/              # useAuth, useTheme, useToast, useTabs, useTooltip, useApi
+        ├── services/           # api, auth, courses, lessons, progress, shares, tokenStore
+        ├── pages/              # 9 páginas roteadas
+        ├── styles/             # globals.css, variables.css, themes.css
+        ├── test/               # setup do Vitest (jest-dom)
+        └── types/ / utils/
 ```
 
 ---
@@ -88,292 +67,166 @@ plataforma-cursos/
 
 | Decisão | Justificativa |
 |---------|---------------|
-| **Monorepo (backend + frontend)** | Simplicidade de deploy, compartilhamento de types, CI/CD único |
-| **Express + TypeScript** | Leve, flexível, equipe familiarizada, performance adequada |
-| **Prisma ORM** | Type-safe, migrações versionadas, Prisma Studio para debug |
-| **JWT em httpOnly cookie (refresh)** | Segurança contra XSS, rotation + reuse detection implementados |
-| **Storage Abstraction (Local/S3)** | Desenvolvimento local simples, produção escalável sem mudar código |
-| **React Query (TanStack Query)** | Cache inteligente, deduping, invalidação automática, devtools |
-| **CSS Variables + Tailwind `darkMode: 'class'`** | Temas dinâmicos sem rebuild, zero flash (FOUC) com script inline |
-| **Docker Multi-stage** | Imagens pequenas em produção, hot-reload em dev |
-| **Zod Validation** | Schema-first, type-safe, mensagens de erro consistentes |
-| **Componentes UI Atômicos** | Reutilização, consistência visual, testes isolados |
+| Monorepo (backend + frontend) | Deploy e CI únicos, tipos compartilhados no domínio |
+| Express + TypeScript | Leve, flexível, performance adequada |
+| Prisma ORM | Type-safe, migrações versionadas, Prisma Studio |
+| Access token em memória + refresh httpOnly | Reduz superfície de XSS; sessão restaurada via cookie |
+| Storage Abstraction (Local/S3) | Dev local simples, produção escalável sem mudar código |
+| React Query | Cache, deduping e invalidação |
+| CSS Variables + Tailwind `darkMode: 'class'` | Temas sem rebuild, anti-FOUC |
+| Zod Validation | Schema-first, mensagens consistentes |
+| Vitest + coverage v8 | Testes rápidos e cobertura unificada backend/frontend |
 
 ---
 
-## 4. Funcionalidades Implementadas ✅
+## 4. Estado Atual Validado (2026-12-05)
+
+| Verificação | Backend | Frontend |
+|-------------|---------|----------|
+| `npm run typecheck` | ✅ 0 erros | ✅ 0 erros |
+| `npm run lint` | ✅ 0 erros / 0 warnings | ✅ 0 erros / 0 warnings |
+| `npm test` | ✅ 12 testes / 5 arquivos | ✅ 13 testes / 5 arquivos |
+| `npm run test:coverage` | ✅ 11,29% linhas | ✅ 3,80% linhas |
+| `npm run build` | ✅ | ✅ |
+
+**Ambiente Docker**: `docker compose up -d --build` validado com Postgres em **localhost:5434**, migrações aplicadas (`prisma migrate deploy`) e seed executado.
+
+**Fluxo crítico validado via API** (E2E manual, 2026-12-05):
+registro → login/me → criar curso → criar aula com upload de vídeo → salvar posição → concluir aula → progresso do curso (100%) → refresh token (rotação) → logout.
+
+---
+
+## 5. Funcionalidades Implementadas ✅
 
 ### Backend
-- [x] **Auth Module**: Register, Login, Refresh, Logout, Me, Change Password, Update Profile
-- [x] **JWT**: Access (15min) + Refresh (7d httpOnly cookie) + Rotation + Reuse Detection
-- [x] **Users Module**: Profile + Stats (owned/shared courses, total lessons)
-- [x] **Courses Module**: CRUD + Thumbnail upload + Public/Private + Share/Unshare (VIEW/EDIT)
-- [x] **Lessons Module**: CRUD + Video Upload (500MB) + Reorder + Duration
-- [x] **Progress Module**: 
-  - Video position tracking (debounced 2s)
-  - Mark/Unmark lesson complete
-  - Course progress recalculation (%, completed lessons, last lesson)
-- [x] **Shares Module**: Share/Unshare/List + Permission check
-- [x] **Storage Abstraction**: Local (dev) / S3/MinIO (prod) com factory
-- [x] **Prisma Schema**: User, Course, Lesson, CourseShare, LessonProgress, CourseProgress, RefreshToken
-- [x] **Seed**: Admin + Demo user + Curso exemplo + Compartilhamento
-- [x] **Rate Limiting**: Global + Auth endpoints específicos
-- [x] **Docker**: Multi-stage builds, health checks, non-root user
+- Auth: register, login, refresh (rotation + reuse detection), logout, logout-everywhere, me, change password, update profile
+- Users: profile + stats + busca de usuários para compartilhamento
+- Courses: CRUD, thumbnail, público/privado, share/unshare (VIEW/EDIT)
+- Lessons: CRUD, upload de vídeo (500MB), reorder
+- Progress: posição do vídeo, completar/descompletar, recálculo do curso
+- Storage abstraction: Local (dev) / S3/MinIO (prod)
+- Prisma: User, Course, Lesson, CourseShare, LessonProgress, CourseProgress, RefreshToken
+- Seed: admin, demo, curso de exemplo com 3 aulas e compartilhamento
+- Rate limiting global + específico por rota
 
 ### Frontend
-- [x] **AuthContext**: Login, Register, Logout, Refresh, Me, Update Profile
-- [x] **ThemeContext**: Light/Dark + localStorage + System preference + Anti-FOUC
-- [x] **React Query Hooks**: useCourses, useCourse, useLessons, useCourseProgress, useCompleteLesson, etc.
-- [x] **UI Components**: Button, Input, Card, Modal, Toast, Dropdown, Avatar, Spinner, Badge, Tabs, Tooltip
-- [x] **Layout**: Header (logo, nav, user menu, theme toggle), Sidebar (mobile drawer), Footer
-- [x] **Pages**: 
-  - LoginPage / RegisterPage (form validation, password strength meter)
-  - DashboardPage (stats cards, continue watching, my courses, shared courses)
-  - CourseDetailPage (header, progress bar, lessons list with progress)
-  - LessonPlayerPage (video player com auto-save posição, sidebar com lista de aulas)
-  - CourseFormPage (criar/editar com thumbnail upload)
-  - LessonsManagerPage (listar, criar, editar, excluir, reorder)
-  - ShareCoursePage (buscar usuário, permissão VIEW/EDIT, listar compartilhamentos)
-- [x] **Progress Components**: 
-  - VideoPlayer (auto-save posição, resume, custom controls)
-  - CourseProgressRing / MiniProgressRing (SVG animado)
-  - LessonProgressBar / MiniProgressBar
-  - LessonListItem / CompactLessonItem (status visual: concluído, em progresso, não iniciado)
-  - ContinueWatching (dashboard)
-- [x] **CSS Variables + Themes**: Light/Dark completo, anti-FOUC script no index.html
-- [x] **Docker**: Dev (hot reload) + Prod (Nginx + multi-stage)
+- AuthContext com restauração de sessão via refresh httpOnly e access token em memória
+- ThemeContext (light/dark + preferência do sistema + anti-FOUC)
+- React Query hooks para cursos, aulas e progresso
+- Componentes UI atômicos, layout responsivo e 9 páginas
+- Player de vídeo com auto-save de posição e resume
+- ToastProvider integrado ao App (via `main.tsx`)
+- Busca de usuários integrada ao fluxo de compartilhamento
 
-### Database (Prisma)
-- [x] **Models**: User, Course, Lesson, CourseShare, LessonProgress, CourseProgress, RefreshToken
-- [x] **Relations**: Cascade deletes configurados, índices otimizados
-- [x] **Enums**: Permission (VIEW/EDIT), StorageType (LOCAL/S3)
-- [x] **Seed**: Admin, Demo, Curso TS com 3 aulas, compartilhamento
-
-### DevOps
-- [x] **Docker Compose**: Postgres, pgAdmin, Backend, Frontend, MinIO (opcional)
-- [x] **Docker Compose Prod**: Nginx reverse proxy, SSL ready, resource limits
-- [x] **Scripts**: build, dev, test, lint, format, typecheck, prisma commands
-- [x] **Git Hooks**: Husky + lint-staged + commitlint (conventional commits)
+### DevOps / Qualidade
+- Docker Compose com healthchecks e hot reload
+- CI (GitHub Actions): typecheck, lint, test:coverage e build em backend e frontend
+- Branch `develop` criada como base de PRs
+- Vitest configurado com coverage v8 nos dois pacotes
 
 ---
 
-## 5. Funcionalidades Parcialmente Implementadas ⚠️
+## 6. Pendências e Itens Parciais ⚠️
 
-| Funcionalidade | Status | O que falta |
-|----------------|--------|-------------|
-| **Video Streaming (Range Requests)** | Parcial | Backend tem `streamVideo` utility, mas não integrado nas rotas de lessons |
-| **Busca de usuários para compartilhar** | Parcial | Backend endpoint existe, frontend hook `useSearchUsers` criado mas serviço `searchUsers` adicionado recentemente |
-| **Notificações (Toast)** | Parcial | `ToastProvider` existe, mas não integrado em `main.tsx` |
-| **Testes Automatizados** | Inicial | Estrutura Vitest + RTL criada, poucos testes escritos |
-| **Storybook** | Configurado | Nenhum story escrito |
-| **Video Duration Extraction** | Não implementado | Frontend envia duração manual, poderia extrair via metadata |
-| **Pagination/Infinite Scroll** | Parcial | Backend suporta, frontend usa paginação básica |
-| **File Upload Progress** | Parcial | Frontend mostra progress bar, backend não expõe progress event |
-| **Email/Password Reset** | Não implementado | Apenas change password logado |
-| **Avatar Upload** | Parcial | Backend suporta, frontend não integrado no perfil |
-
----
-
-## 6. Tarefas Pendentes 📋
-
-### Prioridade Alta (Blocking)
-- [x] **Corrigir erros TypeScript restantes** - Backend 100% ✅, Frontend 100% ✅
-- [x] **Rodar migrações no banco**: `npx prisma migrate dev --name init` ✅
-- [x] **Seed do banco**: `npx prisma db seed` ✅ (Admin + Demo + Curso TS com 3 aulas)
-- [x] **Subir containers**: `docker-compose up -d --build` ✅ (Todos os containers rodando)
-- [ ] **Testar fluxo completo**: Register → Login → Criar Curso → Adicionar Aula → Upload Vídeo → Assistir → Progresso
-
-### Prioridade Média
-- [ ] Integrar `ToastProvider` no `main.tsx`
-- [ ] Conectar `searchUsers` no `ShareCourseForm`
-- [ ] Implementar video streaming (Range Requests) no backend
-- [ ] Adicionar extração automática de duração do vídeo (ffprobe)
-- [ ] Implementar avatar upload no perfil do usuário
-- [ ] Escrever testes unitários (services, hooks, components)
-- [ ] Configurar CI/CD (GitHub Actions)
-
-### Prioridade Baixa
-- [ ] Stories no Storybook
-- [ ] Infinite scroll no dashboard
-- [ ] Notificações push / email
-- [ ] Analytics / relatórios de progresso
-- [ ] Internacionalização (i18n)
+| Item | Status | O que falta |
+|------|--------|-------------|
+| Cobertura de testes | Baixa (11,29% backend / 3,80% frontend) | Testar services/controllers e fluxos de UI; definir thresholds no CI |
+| Video Streaming (Range Requests) | Não implementado | Servir vídeo com `Range` para seek/streaming eficiente |
+| Extração de duração do vídeo | Não implementado | ffprobe no upload |
+| Avatar upload no perfil | Parcial | Backend suporta; frontend não integrado |
+| Upload com progresso real | Parcial | Backend não expõe progress events |
+| Paginação/infinite scroll | Parcial | Dashboard usa paginação básica |
+| Recuperação de senha por e-mail | Não implementado | Apenas troca de senha logado |
+| Storybook | Dependência instalada | Sem `.storybook/` e sem stories |
+| `as any` remanescente | Parcial | Controllers de courses/lessons/progress/shares/users e storage ainda usam `(req as any)` |
 
 ---
 
-## 7. Problemas Conhecidos 🐛
+## 7. Testes e Cobertura 🧪
 
-| Problema | Localização | Impacto | Workaround |
-|----------|-------------|---------|------------|
-| **Erros TS de tipo (~100)** | Frontend (hooks, components, pages) | Build falha | ✅ Corrigidos - Build passando |
-| **`vite.config.ts` no include** | `tsconfig.json` | Erro TS6305 | Remover do include ✅ |
-| **`@tanstack/react-query-devtools`** | `package.json` | Dependency warning | Instalar versão compatível |
-| **Video `disabled` prop** | `VideoPlayer.tsx` | Type error | Remover prop `disabled` do video element |
-| **Duplicate `getColorFromName`** | `Avatar.tsx` | TS2300 | Consolidar constantes ✅ |
-| **`useState` duplicate** | `ProgressSync.tsx`, `Toast.tsx` | TS2300 | Remover imports duplicados ✅ |
-| **`LessonForm` props** | `LessonsManagerPage.tsx` | TS2322 | Ajustar interface do componente |
-| **Missing exports** | `AuthContext`, `ThemeContext` | TS2459 | Exportar types ✅ |
-| **`searchUsers` não exportado** | `sharesService` | TS2339 | Adicionado ✅ |
+| Pacote | Framework | Arquivos | Testes | Cobertura (linhas) |
+|--------|-----------|----------|--------|--------------------|
+| Backend | Vitest | 5 | 12 | 11,29% |
+| Frontend | Vitest + RTL + jsdom | 5 | 13 | 3,80% |
+| E2E | — | Manual via API | Fluxo crítico | — |
+
+- `backend/vitest.config.ts`: ambiente node, coverage v8 (`text`, `html`, `lcov`)
+- `frontend/vitest.config.ts`: jsdom, setup `src/test/setup.ts`, coverage v8
+- Cobertura ainda **não bloqueia** o CI (sem thresholds)
+
+Cobertos hoje: validações Zod (cursos/aulas), helpers, jwt, middlewares de validação, serviços de cursos/aulas, formatters, Dropdown e tokenStore.
 
 ---
 
-## 8. Estado Atual dos Testes 🧪
+## 8. Comandos de Validação
 
-| Tipo | Framework | Status | Cobertura |
-|------|-----------|--------|-----------|
-| Unit (Backend) | Vitest | Configurado | 0% |
-| Unit (Frontend) | Vitest + RTL | Configurado | 0% |
-| Integration | Vitest + Test DB | Não configurado | - |
-| E2E | Playwright | Não configurado | - |
-| Storybook | @storybook/react | Configurado | 0 stories |
-
-**Scripts disponíveis:**
 ```bash
-# Backend
-cd backend && npm test           # Unit tests
-npm run test:watch              # Watch mode
-npm run test:coverage           # Coverage report
+# Subir ambiente completo
+docker compose up -d --build
 
-# Frontend
-cd frontend && npm test         # Unit tests
-npm run test:watch
-npm run test:coverage
-```
+# Banco (rodar dentro do container backend)
+docker compose exec backend npx prisma migrate deploy
+docker compose exec backend npm run prisma:seed
 
----
-
-## 9. Comandos de Validação ✅
-
-### Desenvolvimento
-```bash
-# Subir tudo (dev)
-docker-compose up -d --build
+# Qualidade
+cd backend && npm run typecheck && npm run lint && npm run test:coverage && npm run build
+cd frontend && npm run typecheck && npm run lint && npm run test:coverage && npm run build
 
 # Logs
-docker-compose logs -f backend
-docker-compose logs -f frontend
-
-# Backend standalone
-cd backend && npm run dev
-
-# Frontend standalone
-cd frontend && npm run dev
-
-# Database
-cd backend && npx prisma studio
-cd backend && npx prisma migrate dev --name <nome>
-cd backend && npx prisma db seed
-```
-
-### Qualidade de Código
-```bash
-# Backend
-cd backend && npm run typecheck
-cd backend && npm run lint
-cd backend && npm run format:check
-cd backend && npm test
-
-# Frontend
-cd frontend && npm run typecheck
-cd frontend && npm run lint
-cd frontend && npm run format:check
-cd frontend && npm test
-cd frontend && npm run build
-```
-
-### Produção
-```bash
-# Build images
-docker-compose -f docker-compose.prod.yml build
-
-# Deploy
-docker-compose -f docker-compose.prod.yml up -d
-
-# Backup DB
-docker-compose -f docker-compose.prod.yml exec postgres pg_dump -U app plataforma_cursos > backup_$(date +%Y%m%d).sql
-
-# Health checks
-curl https://api.dominio.com/health
-curl https://dominio.com/
+docker compose logs -f backend
+docker compose logs -f frontend
 ```
 
 ---
 
-## 10. Próximas Etapas Recomendadas 🎯
+## 9. Infra e Portas
 
-### Semana 1: Estabilização
-1. Corrigir todos os erros TypeScript restantes
-2. Rodar `prisma migrate dev` e `prisma db seed`
-3. Subir `docker-compose up -d --build`
-4. Testar fluxo crítico end-to-end
-5. Corrigir bugs encontrados
+| Serviço | Host |
+|---------|------|
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:3001 (`/api/v1`) |
+| pgAdmin | http://localhost:5050 |
+| PostgreSQL | **localhost:5434** |
 
-### Semana 2: Qualidade
-1. Implementar testes unitários (meta: 50% coverage services)
-2. Configurar GitHub Actions (lint + typecheck + test + build)
-3. Implementar video streaming (Range Requests)
-4. Adicionar extração de duração do vídeo
-
-### Semana 3: Features
-1. Avatar upload no perfil
-2. Notificações toast integradas
-3. Paginação/infinite scroll no dashboard
-5. Documentação da API (OpenAPI/Swagger)
+> A porta 5434 foi escolhida para evitar conflito com outros PostgreSQL locais (5432/5433). Se mudar, atualize `docker-compose.yml` e `backend/.env` (`DATABASE_URL`).
 
 ---
 
-## 11. Restrições e Regras Obrigatórias ⚠️
+## 10. Regras e Restrições ⚠️
 
 ### Arquitetura
 - **NÃO** alterar estrutura de pastas (monorepo, modules pattern)
 - **NÃO** remover abstração de storage (Local/S3)
-- **NÃO** usar `any` - usar `unknown` + type guards
 - **NÃO** fazer queries Prisma direto no controller (usar Repository)
 - **NÃO** expor `passwordHash` ou tokens em responses
 
-### Git/Commits
-- **OBRIGATÓRIO**: Conventional Commits (`feat(scope): desc`)
-- **OBRIGATÓRIO**: Branch por feature (`feature/...`, `fix/...`)
-- **OBRIGATÓRIO**: PR para `develop` com CI verde
-- **NUNCA** commit direto em `main`/`develop`
+### Segurança / Auth
+- **SEMPRE** refresh token em cookie httpOnly com rotation + reuse detection
+- **SEMPRE** access token apenas em memória (`frontend/src/services/tokenStore.ts`) — nunca localStorage/sessionStorage
+- **SEMPRE** bcrypt cost 12+, rate limiting em `/auth/*`, Helmet e CORS restrito
 
 ### Código
-- **SEMPRE** `asyncHandler` nos controllers
-- **SEMPRE** validação Zod (`validate(schema)`)
-- **SEMPRE** `AppError` para erros controlados
-- **SEMPRE** React Query para data fetching (nunca axios direto)
-- **SEMPRE** CSS Variables para cores (nunca hardcode)
-- **SEMPRE** `darkMode: 'class'` no Tailwind
-- **SEMPRE** `useDebouncedCallback` para video position (2s)
+- **SEMPRE** `asyncHandler` nos controllers, validação Zod, `AppError`
+- **SEMPRE** React Query para data fetching e CSS variables para cores
 
-### Segurança
-- **SEMPRE** bcrypt cost 12+
-- **SEMPRE** Rate limiting em auth endpoints
-- **SEMPRE** Helmet + CORS configurado
-- **SEMPRE** Refresh token em httpOnly cookie (não localStorage)
-- **SEMPRE** Sanitização de filename no upload
-
-### Documentação
-- **SEMPRE** atualizar `API_ENDPOINTS.md` ao criar endpoint
-- **SEMPRE** atualizar `DATABASE.md` ao mudar schema
-- **SEMPRE** atualizar `.env.example` ao adicionar variável
-- **SEMPRE** registrar decisões no `CHANGELOG.md`
+### Git / CI
+- Fluxo: branch por tarefa → PR para `develop` → CI verde → merge
+- **NUNCA** commitar direto em `main`/`develop`
+- Conventional Commits (`feat(scope): desc`)
 
 ---
 
-## 12. Contatos e Escalação
+## 11. Próximos Passos Recomendados 🎯
 
-| Área | Responsável |
-|------|-------------|
-| Arquitetura/Decisões técnicas | Tech Lead |
-| Backend/API | Backend Team |
-| Frontend/UI | Frontend Team |
-| Database/Migrações | DBA / Backend |
-| DevOps/Docker/Deploy | DevOps |
-| Segurança/Auth | Security Team |
+1. Aumentar cobertura (services/controllers + fluxos críticos de UI) e definir thresholds no CI
+2. Implementar streaming de vídeo com Range Requests
+3. Extrair duração de vídeo no upload (ffprobe)
+4. Concluir avatar upload no perfil
+5. Tipar controllers restantes (remover `(req as any)`)
+6. Configurar Storybook (`.storybook/` + stories) ou remover a dependência
+7. Adicionar E2E automatizado (Playwright) do fluxo crítico
 
 ---
 
-> **Nota**: Este documento deve ser atualizado a cada release ou mudança arquitetural significativa.  
-> Versão: 1.1.0 (com progress tracking)  
-> Próxima revisão: A cada release ou mudança arquitetural significativa
+> Versão: 1.2.0 (estabilização de ambiente, auth em memória, CI e coverage)
+> Próxima revisão: a cada release ou mudança arquitetural significativa
