@@ -15,15 +15,14 @@ export function useDebouncedCallback<T extends (...args: any[]) => any>(
   }, [callback]);
 
   const debouncedCallback = useCallback(
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    ((...args: any[]) => {
+    (...args: Parameters<T>) => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       timeoutRef.current = setTimeout(() => {
         callbackRef.current(...args);
       }, delay);
-    }) as T,
+    },
     [delay]
-  );
+  ) as T;
 
   useEffect(() => {
     return () => {
@@ -65,8 +64,7 @@ export function useThrottledCallback<T extends (...args: any[]) => any>(
   }, [callback]);
 
   const throttledCallback = useCallback(
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    ((...args: any[]) => {
+    (...args: Parameters<T>) => {
       if (!inThrottleRef.current) {
         callbackRef.current(...args);
         inThrottleRef.current = true;
@@ -74,9 +72,9 @@ export function useThrottledCallback<T extends (...args: any[]) => any>(
           inThrottleRef.current = false;
         }, limit);
       }
-    }) as T,
+    },
     [limit]
-  );
+  ) as T;
 
   return throttledCallback;
 }

@@ -4,7 +4,6 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button, Input } from '../ui';
 
-
 export const LoginForm = () => {
   const { login, isLoading } = useAuth();
   const [formData, setFormData] = useState({

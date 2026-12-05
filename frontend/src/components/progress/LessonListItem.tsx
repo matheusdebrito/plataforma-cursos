@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import { Check, Clock, Play, ChevronRight } from 'lucide-react';
-import { formatDuration, formatRelativeTime } from '../../utils';
+import { formatDuration } from '../../utils';
 
 interface LessonListItemProps {
   lesson: any;

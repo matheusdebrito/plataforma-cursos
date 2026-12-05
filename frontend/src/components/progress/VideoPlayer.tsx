@@ -11,12 +11,7 @@ interface VideoPlayerProps {
   className?: string;
 }
 
-export const VideoPlayer = ({
-  lessonId,
-  videoUrl,
-  onEnded,
-  className,
-}: VideoPlayerProps) => {
+export const VideoPlayer = ({ lessonId, videoUrl, onEnded, className }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const { mutate: updatePosition } = useUpdateVideoPosition();
   const { mutate: completeLesson } = useCompleteLesson();

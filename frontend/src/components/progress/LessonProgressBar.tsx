@@ -29,12 +29,6 @@ export const LessonProgressBar = ({
     warning: 'bg-warning',
   };
 
-  const bgClasses = {
-    primary: 'bg-primary-light',
-    success: 'bg-success-light',
-    warning: 'bg-warning-light',
-  };
-
   if (variant === 'circular') {
     const radius = size === 'sm' ? 48 : size === 'md' ? 64 : 96;
     const strokeWidth = size === 'sm' ? 4 : size === 'md' ? 6 : 8;

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Play, Clock, ChevronRight } from 'lucide-react';
-import { clsx } from 'clsx';
+import { Play } from 'lucide-react';
 import { formatRelativeTime } from '../../utils';
 
 interface ContinueWatchingProps {

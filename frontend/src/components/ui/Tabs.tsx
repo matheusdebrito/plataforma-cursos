@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { clsx } from 'clsx';
 
-interface Tab {
+export interface Tab {
   value: string;
   label: string;
   icon?: React.ReactNode;
@@ -89,7 +89,6 @@ export const Tabs = ({
       tab-hover: bg-bg-secondary
     `,
   };
-
 
   return (
     <div
@@ -183,16 +182,4 @@ export const TabPanel = ({ value, selected, children, className }: TabPanelProps
   );
 };
 
-// Hook para tabs controlados
-export const useTabs = (initialValue: string, tabs: Tab[]) => {
-  const [value, setValue] = useState(initialValue);
-
-  const handleChange = (newValue: string) => {
-    const tab = tabs.find((t) => t.value === newValue);
-    if (tab && !tab.disabled) {
-      setValue(newValue);
-    }
-  };
-
-  return { value, onChange: handleChange };
-};
+// Tab Panel
