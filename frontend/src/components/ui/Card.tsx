@@ -10,20 +10,20 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ children, variant = 'default', padding = 'md', hover = false, className, ...props }, ref) => {
     const variantStyles = {
-      default: 'bg-bg-secondary border border-border',
-      outlined: 'bg-bg-primary border-2 border-border',
+      default: 'bg-bg-secondary border border-border shadow-md',
+      outlined: 'bg-bg-secondary border border-border',
       elevated: 'bg-bg-secondary border border-border shadow-lg',
     };
 
     const paddingStyles = {
       none: '',
       sm: 'p-4',
-      md: 'p-6',
-      lg: 'p-8',
+      md: 'p-5',
+      lg: 'p-7',
     };
 
     const hoverStyles = hover
-      ? 'transition-all duration-normal hover:shadow-lg hover:-translate-y-0.5 hover:border-primary/50'
+      ? 'transition-all duration-normal hover:-translate-y-0.5 hover:border-text-muted/40 hover:shadow-lg'
       : '';
 
     return (
@@ -49,7 +49,7 @@ Card.displayName = 'Card';
 // Card Header
 export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ children, className, ...props }, ref) => (
-    <div ref={ref} className={clsx('border-b border-border px-6 py-4', className)} {...props}>
+    <div ref={ref} className={clsx('border-b border-border px-5 py-4', className)} {...props}>
       {children}
     </div>
   )
@@ -83,7 +83,7 @@ CardDescription.displayName = 'CardDescription';
 // Card Content
 export const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ children, className, ...props }, ref) => (
-    <div ref={ref} className={clsx('p-6', className)} {...props}>
+    <div ref={ref} className={clsx('p-5', className)} {...props}>
       {children}
     </div>
   )
@@ -97,7 +97,7 @@ export const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
     <div
       ref={ref}
       className={clsx(
-        'bg-bg-tertiary/50 flex items-center gap-2 border-t border-border px-6 py-4',
+        'flex items-center gap-2 border-t border-border bg-bg-primary px-5 py-4',
         className
       )}
       {...props}

@@ -202,6 +202,9 @@ export const useCompleteLesson = () => {
     onSuccess: (_, lessonId) => {
       qc.invalidateQueries({ queryKey: ['courseProgress'] });
       qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+      qc.invalidateQueries({ queryKey: ['lesson'] });
+      qc.invalidateQueries({ queryKey: ['course'] });
+      qc.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 };
@@ -213,6 +216,9 @@ export const useUncompleteLesson = () => {
     onSuccess: (_, lessonId) => {
       qc.invalidateQueries({ queryKey: ['courseProgress'] });
       qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+      qc.invalidateQueries({ queryKey: ['lesson'] });
+      qc.invalidateQueries({ queryKey: ['course'] });
+      qc.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 };

@@ -109,15 +109,15 @@ export const RegisterForm = () => {
   const getStrengthColor = () => {
     if (passwordStrength < 25) return 'bg-error';
     if (passwordStrength < 50) return 'bg-warning';
-    if (passwordStrength < 75) return 'bg-yellow-500';
+    if (passwordStrength < 75) return 'bg-warning';
     return 'bg-success';
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {errors.form && (
         <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
+          className="border-error/30 rounded-md border bg-error-light p-3.5 text-sm text-error-text"
           role="alert"
         >
           {errors.form}
@@ -234,9 +234,9 @@ export const RegisterForm = () => {
         )}
       </Button>
 
-      <p className="text-center text-sm text-text-muted">
+      <p className="text-center text-[13px] text-text-muted">
         Já tem conta?{' '}
-        <Link to="/login" className="font-medium text-primary hover:underline">
+        <Link to="/login" className="font-semibold text-text-primary hover:underline">
           Faça login
         </Link>
       </p>

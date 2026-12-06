@@ -27,7 +27,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className={clsx('w-full', fullWidth && 'max-w-full')}>
         {label && (
-          <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-text-secondary">
+          <label htmlFor={inputId} className="mb-1.5 block text-[13px] font-bold text-text-primary">
             {label}
           </label>
         )}
@@ -41,13 +41,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={clsx(
-              'w-full rounded-lg border bg-bg-primary px-4 py-2.5 text-text-primary placeholder:text-text-muted',
+              'h-11 w-full rounded-md border bg-bg-secondary px-3 text-[15px] text-text-primary placeholder:text-text-muted',
               'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
               'transition-all duration-fast',
               'disabled:cursor-not-allowed disabled:opacity-50',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
-              error ? 'border-error focus:ring-error-light' : 'border-border',
+              error ? 'border-error focus:ring-error' : 'border-border',
               className
             )}
             aria-invalid={error ? 'true' : 'false'}
@@ -96,7 +96,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="mb-1.5 block text-sm font-medium text-text-secondary"
+            className="mb-1.5 block text-[13px] font-bold text-text-primary"
           >
             {label}
           </label>
@@ -105,11 +105,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={textareaId}
           className={clsx(
-            'w-full rounded-lg border bg-bg-primary px-4 py-2.5 text-text-primary placeholder:text-text-muted',
+            'w-full rounded-md border bg-bg-secondary px-3 py-2.5 text-[15px] text-text-primary placeholder:text-text-muted',
             'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
             'min-h-[100px] resize-y transition-all duration-fast',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            error ? 'border-error focus:ring-error-light' : 'border-border',
+            error ? 'border-error focus:ring-error' : 'border-border',
             className
           )}
           aria-invalid={error ? 'true' : 'false'}
@@ -157,7 +157,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="mb-1.5 block text-sm font-medium text-text-secondary"
+            className="mb-1.5 block text-[13px] font-bold text-text-primary"
           >
             {label}
           </label>
@@ -166,11 +166,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={selectId}
           className={clsx(
-            'w-full rounded-lg border bg-bg-primary px-4 py-2.5 text-text-primary',
+            'h-11 w-full rounded-md border bg-bg-secondary px-3 text-[15px] text-text-primary',
             'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
             'appearance-none transition-all duration-fast',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            error ? 'border-error focus:ring-error-light' : 'border-border',
+            error ? 'border-error focus:ring-error' : 'border-border',
             className
           )}
           aria-invalid={error ? 'true' : 'false'}

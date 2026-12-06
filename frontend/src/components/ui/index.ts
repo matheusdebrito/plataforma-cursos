@@ -5,6 +5,7 @@ export { Input, Textarea, Select } from './Input';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './Card';
 export { Modal, ConfirmModal } from './Modal';
 export { ToastProvider } from './Toast';
+export { AccessDenied } from './AccessDenied';
 export { useToast } from '../../hooks/useToast';
 export { Dropdown, SelectDropdown } from './Dropdown';
 export { Avatar, AvatarGroup } from './Avatar';

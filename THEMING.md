@@ -37,38 +37,38 @@ src/
 ```css
 :root {
   /* === Cores Base === */
-  --color-bg-primary: #ffffff;        /* Background principal */
-  --color-bg-secondary: #f3f4f6;      /* Cards, inputs, hover */
-  --color-bg-tertiary: #e5e7eb;       /* Borders, divisores */
-  --color-bg-inverse: #111827;        /* Texto no bg primário */
-  
-  --color-text-primary: #111827;      /* Texto principal */
-  --color-text-secondary: #4b5563;    /* Texto secundário */
-  --color-text-muted: #9ca3af;        /* Placeholders, labels */
-  --color-text-inverse: #ffffff;      /* Texto no bg escuro */
-  
-  --color-border: #e5e7eb;            /* Bordas padrão */
-  --color-border-focus: #3b82f6;      /* Focus rings */
-  --color-border-error: #ef4444;      /* Erros */
-  
-  /* === Accent / Brand === */
-  --color-accent: #3b82f6;            /* Primary blue */
-  --color-accent-hover: #2563eb;      /* Hover */
-  --color-accent-light: #dbeafe;      /* Backgrounds sutis */
-  --color-accent-text: #1e40af;       /* Texto no accent bg */
-  
+  --color-bg-primary: #f7f7f7;        /* Fundo da página */
+  --color-bg-secondary: #ffffff;      /* Superfícies/cards */
+  --color-bg-tertiary: #ededed;       /* Hover/soft */
+  --color-bg-inverse: #171717;        /* Banners/contraste */
+
+  --color-text-primary: #171717;      /* Texto principal */
+  --color-text-secondary: #626262;    /* Texto secundário */
+  --color-text-muted: #737373;        /* Placeholders/legendas */
+  --color-text-inverse: #ffffff;
+
+  --color-border: #e4e4e4;            /* Bordas padrão */
+  --color-border-focus: #737373;      /* Focus rings */
+  --color-border-error: #d24161;
+
+  /* === Accent / Brand (preto) === */
+  --color-accent: #171717;
+  --color-accent-hover: #333333;
+  --color-accent-light: #ededed;
+  --color-accent-text: #ffffff;
+
   /* === Semantic === */
-  --color-success: #10b981;
-  --color-success-light: #d1fae5;
-  --color-success-text: #065f46;
-  
-  --color-warning: #f59e0b;
-  --color-warning-light: #fef3c7;
-  --color-warning-text: #92400e;
-  
-  --color-error: #ef4444;
-  --color-error-light: #fee2e2;
-  --color-error-text: #991b1b;
+  --color-success: #14835d;
+  --color-success-light: #e5f6ee;
+  --color-success-text: #14835d;
+
+  --color-warning: #9a620a;
+  --color-warning-light: #fff3db;
+  --color-warning-text: #805718;
+
+  --color-error: #a81c3c;
+  --color-error-light: #fff1f2;
+  --color-error-text: #a81c3c;
   
   /* === Sombras === */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -77,10 +77,10 @@ src/
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   
   /* === Border Radius === */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  --radius-sm: 0.375rem;  /* 6px  - pills */
+  --radius-md: 0.5rem;    /* 8px  - inputs */
+  --radius-lg: 0.5625rem; /* 9px  - botões */
+  --radius-xl: 0.875rem;  /* 14px - cards */
   --radius-full: 9999px;
   
   /* === Transições === */
@@ -105,38 +105,38 @@ src/
 /* Aplicado quando <html class="dark"> ou <html data-theme="dark"> */
 .dark {
   /* === Cores Base === */
-  --color-bg-primary: #111827;        /* gray-900 */
-  --color-bg-secondary: #1f2937;      /* gray-800 */
-  --color-bg-tertiary: #374151;       /* gray-700 */
-  --color-bg-inverse: #f9fafb;        /* gray-50 */
-  
-  --color-text-primary: #f9fafb;      /* gray-50 */
-  --color-text-secondary: #d1d5db;    /* gray-300 */
-  --color-text-muted: #9ca3af;        /* gray-400 */
-  --color-text-inverse: #111827;      /* gray-900 */
-  
-  --color-border: #374151;            /* gray-700 */
-  --color-border-focus: #60a5fa;      /* blue-400 */
-  --color-border-error: #f87171;      /* red-400 */
-  
+  --color-bg-primary: #0f0f0f;
+  --color-bg-secondary: #171717;
+  --color-bg-tertiary: #262626;
+  --color-bg-inverse: #fafafa;
+
+  --color-text-primary: #fafafa;
+  --color-text-secondary: #b3b3b3;
+  --color-text-muted: #8a8a8a;
+  --color-text-inverse: #171717;
+
+  --color-border: #2e2e2e;
+  --color-border-focus: #a3a3a3;
+  --color-border-error: #f87171;
+
   /* === Accent === */
-  --color-accent: #60a5fa;            /* blue-400 */
-  --color-accent-hover: #93c5fd;      /* blue-300 */
-  --color-accent-light: #1e3a5f;      /* blue-900/30 */
-  --color-accent-text: #dbeafe;       /* blue-100 */
-  
+  --color-accent: #fafafa;
+  --color-accent-hover: #e5e5e5;
+  --color-accent-light: #262626;
+  --color-accent-text: #171717;
+
   /* === Semantic === */
-  --color-success: #34d399;           /* green-400 */
-  --color-success-light: #064e3b;     /* green-900/30 */
-  --color-success-text: #a7f3d0;      /* green-200 */
-  
-  --color-warning: #fbbf24;           /* amber-400 */
-  --color-warning-light: #78350f;     /* amber-900/30 */
-  --color-warning-text: #fde68a;      /* amber-200 */
-  
-  --color-error: #f87171;             /* red-400 */
-  --color-error-light: #7f1d1d;       /* red-900/30 */
-  --color-error-text: #fecaca;        /* red-200 */
+  --color-success: #34d399;
+  --color-success-light: #0b2e24;
+  --color-success-text: #a7f3d0;
+
+  --color-warning: #fbbf24;
+  --color-warning-light: #3a2a0b;
+  --color-warning-text: #fde68a;
+
+  --color-error: #f87171;
+  --color-error-light: #3a1218;
+  --color-error-text: #fecaca;
   
   /* === Sombras (mais sutis no dark) === */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
@@ -456,31 +456,31 @@ export const ThemeToggle = () => {
 ### Light Theme
 | Uso | Hex | Tailwind Class |
 |-----|-----|----------------|
-| Background Principal | `#ffffff` | `bg-bg-primary` |
-| Background Cards/Inputs | `#f3f4f6` | `bg-bg-secondary` |
-| Background Hover/Borders | `#e5e7eb` | `bg-bg-tertiary` |
-| Texto Principal | `#111827` | `text-text-primary` |
-| Texto Secundário | `#4b5563` | `text-text-secondary` |
-| Texto Muted | `#9ca3af` | `text-text-muted` |
-| Border Padrão | `#e5e7eb` | `border-border` |
-| Border Focus | `#3b82f6` | `border-border-focus` |
-| Primary Blue | `#3b82f6` | `bg-primary` / `text-primary` |
-| Success Green | `#10b981` | `bg-success` / `text-success` |
-| Warning Amber | `#f59e0b` | `bg-warning` / `text-warning` |
-| Error Red | `#ef4444` | `bg-error` / `text-error` |
+| Background Principal | `#f7f7f7` | `bg-bg-primary` |
+| Background Cards/Inputs | `#ffffff` | `bg-bg-secondary` |
+| Background Hover/Borders | `#ededed` | `bg-bg-tertiary` |
+| Texto Principal | `#171717` | `text-text-primary` |
+| Texto Secundário | `#626262` | `text-text-secondary` |
+| Texto Muted | `#737373` | `text-text-muted` |
+| Border Padrão | `#e4e4e4` | `border-border` |
+| Border Focus | `#737373` | `border-border-focus` |
+| Primary (preto) | `#171717` | `bg-primary` / `text-primary` |
+| Success Green | `#14835d` | `bg-success` / `text-success` |
+| Warning Amber | `#9a620a` | `bg-warning` / `text-warning` |
+| Error Red | `#a81c3c` | `bg-error` / `text-error` |
 
 ### Dark Theme
 | Uso | Hex | Tailwind Class |
 |-----|-----|----------------|
-| Background Principal | `#111827` | `bg-bg-primary` |
-| Background Cards/Inputs | `#1f2937` | `bg-bg-secondary` |
-| Background Hover/Borders | `#374151` | `bg-bg-tertiary` |
-| Texto Principal | `#f9fafb` | `text-text-primary` |
-| Texto Secundário | `#d1d5db` | `text-text-secondary` |
-| Texto Muted | `#9ca3af` | `text-text-muted` |
-| Border Padrão | `#374151` | `border-border` |
-| Border Focus | `#60a5fa` | `border-border-focus` |
-| Primary Blue | `#60a5fa` | `bg-primary` / `text-primary` |
+| Background Principal | `#0f0f0f` | `bg-bg-primary` |
+| Background Cards/Inputs | `#171717` | `bg-bg-secondary` |
+| Background Hover/Borders | `#262626` | `bg-bg-tertiary` |
+| Texto Principal | `#fafafa` | `text-text-primary` |
+| Texto Secundário | `#b3b3b3` | `text-text-secondary` |
+| Texto Muted | `#8a8a8a` | `text-text-muted` |
+| Border Padrão | `#2e2e2e` | `border-border` |
+| Border Focus | `#a3a3a3` | `border-border-focus` |
+| Primary (branco) | `#fafafa` | `bg-primary` / `text-primary` |
 | Success Green | `#34d399` | `bg-success` / `text-success` |
 | Warning Amber | `#fbbf24` | `bg-warning` / `text-warning` |
 | Error Red | `#f87171` | `bg-error` / `text-error` |

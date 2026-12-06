@@ -31,15 +31,8 @@ const statusSizeStyles = {
   xl: 'w-4 h-4',
 };
 
-// Gera cor baseada no nome (para fallback)
-const getColorFromName = (str: string) => {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const hue = hash % 360;
-  return `hsl(${hue}, 65%, 55%)`;
-};
+// Gera cor neutra para fallback do avatar (identidade preto/branco)
+const getColorFromName = (_str: string) => 'var(--color-bg-tertiary)';
 
 // ==========================================
 // Avatar Component
@@ -70,8 +63,8 @@ export const Avatar = ({
     .toUpperCase()
     .slice(0, 2);
 
-  const bgColor = name ? getColorFromName(name) : 'var(--color-bg-tertiary)';
-  const textColor = name ? 'white' : 'var(--color-text-muted)';
+  const bgColor = getColorFromName(name ?? '');
+  const textColor = 'var(--color-text-primary)';
 
   return (
     <div className={clsx('relative inline-flex', className)}>
@@ -84,7 +77,7 @@ export const Avatar = ({
       ) : (
         <div
           className={clsx(
-            'flex select-none items-center justify-center font-medium',
+            'flex select-none items-center justify-center font-semibold',
             sizeStyles[size],
             shapeStyles[shape]
           )}

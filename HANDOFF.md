@@ -85,8 +85,8 @@ plataforma-cursos/
 |-------------|---------|----------|
 | `npm run typecheck` | ✅ 0 erros | ✅ 0 erros |
 | `npm run lint` | ✅ 0 erros / 0 warnings | ✅ 0 erros / 0 warnings |
-| `npm test` | ✅ 12 testes / 5 arquivos | ✅ 14 testes / 6 arquivos |
-| `npm run test:coverage` | ✅ 11,29% linhas | ✅ 4,36% linhas |
+| `npm test` | ✅ 12 testes / 5 arquivos | ✅ 16 testes / 7 arquivos |
+| `npm run test:coverage` | ✅ 11,29% linhas | ✅ 4,99% linhas |
 | `npm run build` | ✅ | ✅ |
 
 **Ambiente Docker**: `docker compose up -d --build` validado com Postgres em **localhost:5434**, migrações aplicadas (`prisma migrate deploy`) e seed executado.
@@ -96,7 +96,30 @@ registro → login/me → criar curso → criar aula com upload de vídeo → sa
 
 ---
 
-## 5. Funcionalidades Implementadas ✅
+## 5. Identidade Visual Aplicada (2026-12)
+
+Referência: `layout-plataforma-cursos-preto.html` (protótipo apenas visual; nenhuma lógica foi copiada).
+
+- **Tokens**: fundo `#F7F7F7`, superfícies `#FFFFFF`, destaque `#EDEDED`, borda `#E4E4E4`, texto `#171717`/`#626262`, primário preto `#171717` com hover `#333333`, sucesso `#14835D`.
+- **Tema**: claro como padrão; tema escuro existente preservado com paleta neutra de alto contraste.
+- **Shell**: sidebar fixa (244px) + appbar sticky (69px) + conteúdo, com drawer acessível no mobile (Esc/overlay, `aria-expanded`).
+- **Autenticação**: layout split (form + painel preto institucional) em login/cadastro.
+- **Dashboard**: banner de retomada, KPIs reais, "Continue aprendendo" e grids de cursos com capa neutra quando não há thumbnail.
+- **Curso**: página de detalhes com currículo e resumo sticky; editor em duas colunas; gerenciamento de aulas em tabela responsiva.
+- **Aula**: player + currículo lateral (abaixo do player no mobile), progresso e conclusão sem distrações.
+- **Compartilhamento**: busca, permissões e lista de acessos em cards.
+- **Componentes refatorados**: Button, Card, Input/Textarea/Select, Badge, Modal, Avatar, Toast, Dropdown, ThemeToggle.
+- **Componentes novos (apresentação)**: `Logo`, `AuthLayout`, `CourseCover`, `AccessDenied`.
+- **Acessibilidade**: skip link, foco visível de 3px, labels/aria em formulários, `progressbar`/`slider` acessíveis, mensagens de erro associadas.
+- **Responsividade validada** em 390px, 768px e 1440px sem scroll horizontal.
+- **Guards de UI**: rotas de edição/gerenciamento/compartilhamento exibem "acesso restrito" para quem não tem permissão; o backend continua sendo a autoridade.
+
+### Telas do protótipo não implementadas (sugestões, fora do escopo)
+Catálogo público com filtros, landing com categorias, certificados, perfil, central de ajuda, recuperação de senha, painel administrativo separado, módulos de curso, abas de aula (materiais/anotações/discussão), matrícula e pagamentos. Não foram criadas para não introduzir funcionalidades/endpoints novos.
+
+---
+
+## 6. Funcionalidades Implementadas ✅
 
 ### Backend
 - Auth: register, login, refresh (rotation + reuse detection), logout, logout-everywhere, me, change password, update profile
@@ -126,11 +149,11 @@ registro → login/me → criar curso → criar aula com upload de vídeo → sa
 
 ---
 
-## 6. Pendências e Itens Parciais ⚠️
+## 7. Pendências e Itens Parciais ⚠️
 
 | Item | Status | O que falta |
 |------|--------|-------------|
-| Cobertura de testes | Baixa (11,29% backend / 3,80% frontend) | Testar services/controllers e fluxos de UI; definir thresholds no CI |
+| Cobertura de testes | Baixa (11,29% backend / 4,99% frontend) | Testar services/controllers e fluxos de UI; definir thresholds no CI |
 | Video Streaming (Range Requests) | Não implementado | Servir vídeo com `Range` para seek/streaming eficiente |
 | Extração de duração do vídeo | Não implementado | ffprobe no upload |
 | Avatar upload no perfil | Parcial | Backend suporta; frontend não integrado |
@@ -140,26 +163,28 @@ registro → login/me → criar curso → criar aula com upload de vídeo → sa
 | Recuperação de senha por e-mail | Não implementado | Apenas troca de senha logado |
 | Storybook | Dependência instalada | Sem `.storybook/` e sem stories |
 | `as any` remanescente | Parcial | Controllers de courses/lessons/progress/shares/users e storage ainda usam `(req as any)` |
+| Rate limit global | ⚠️ | Limite de 100 req/15min é baixo para sessões que salvam progresso continuamente; pode retornar 429 em uso intenso |
 
 ---
 
-## 7. Testes e Cobertura 🧪
+## 8. Testes e Cobertura 🧪
 
 | Pacote | Framework | Arquivos | Testes | Cobertura (linhas) |
 |--------|-----------|----------|--------|--------------------|
 | Backend | Vitest | 5 | 12 | 11,29% |
-| Frontend | Vitest + RTL + jsdom | 6 | 14 | 4,36% |
+| Frontend | Vitest + RTL + jsdom | 7 | 16 | 4,99% |
 | E2E | — | Manual via API | Fluxo crítico | — |
 
 - `backend/vitest.config.ts`: ambiente node, coverage v8 (`text`, `html`, `lcov`)
 - `frontend/vitest.config.ts`: jsdom, setup `src/test/setup.ts`, coverage v8
 - Cobertura ainda **não bloqueia** o CI (sem thresholds)
+- E2E de UI (manual, Chrome headless) cobre: login, criação/edição de curso, upload de aula, conclusão, compartilhamento, permissões VIEW, foco por teclado e exclusão.
 
-Cobertos hoje: validações Zod (cursos/aulas), helpers, jwt, middlewares de validação, serviços de cursos/aulas, cliente axios (FormData), formatters, Dropdown e tokenStore.
+Cobertos hoje: validações Zod (cursos/aulas), helpers, jwt, middlewares de validação, serviços de cursos/aulas, cliente axios (FormData), formatters, Dropdown, tokenStore e CourseCover.
 
 ---
 
-## 8. Comandos de Validação
+## 9. Comandos de Validação
 
 ```bash
 # Subir ambiente completo
@@ -180,7 +205,7 @@ docker compose logs -f frontend
 
 ---
 
-## 9. Infra e Portas
+## 10. Infra e Portas
 
 | Serviço | Host |
 |---------|------|
@@ -193,7 +218,7 @@ docker compose logs -f frontend
 
 ---
 
-## 10. Regras e Restrições ⚠️
+## 11. Regras e Restrições ⚠️
 
 ### Arquitetura
 - **NÃO** alterar estrutura de pastas (monorepo, modules pattern)
@@ -217,7 +242,7 @@ docker compose logs -f frontend
 
 ---
 
-## 11. Próximos Passos Recomendados 🎯
+## 12. Próximos Passos Recomendados 🎯
 
 1. Aumentar cobertura (services/controllers + fluxos críticos de UI) e definir thresholds no CI
 2. Implementar streaming de vídeo com Range Requests

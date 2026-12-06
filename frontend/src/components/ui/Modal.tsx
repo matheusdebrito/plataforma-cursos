@@ -102,7 +102,7 @@ export const Modal = ({
     <div
       ref={modalRef}
       className={clsx(
-        'relative z-[var(--z-modal)] w-full overflow-hidden rounded-xl bg-bg-primary shadow-xl',
+        'relative z-[var(--z-modal)] w-full overflow-hidden rounded-xl border border-border bg-bg-secondary shadow-xl',
         'animate-slide-up',
         sizeStyles[size]
       )}
@@ -113,10 +113,10 @@ export const Modal = ({
       aria-describedby={description ? 'modal-description' : undefined}
     >
       {(title || showCloseButton) && (
-        <div className="flex items-start justify-between border-b border-border p-6">
+        <div className="flex items-start justify-between border-b border-border p-5 sm:p-6">
           <div>
             {title && (
-              <h2 id="modal-title" className="text-lg font-semibold text-text-primary">
+              <h2 id="modal-title" className="text-xl font-bold tracking-tight text-text-primary">
                 {title}
               </h2>
             )}
@@ -137,7 +137,7 @@ export const Modal = ({
           )}
         </div>
       )}
-      <div className="p-6">{children}</div>
+      <div className="p-5 sm:p-6">{children}</div>
     </div>
   );
 
@@ -145,7 +145,7 @@ export const Modal = ({
     <Fragment>
       {/* Overlay */}
       <div
-        className="animate-fade-in fixed inset-0 z-[var(--z-modal-backdrop)] bg-black/50 backdrop-blur-sm"
+        className="animate-fade-in fixed inset-0 z-[var(--z-modal-backdrop)] bg-[#171717]/80"
         onClick={closeOnOverlayClick ? onClose : undefined}
         aria-hidden="true"
       />
@@ -196,7 +196,7 @@ export const ConfirmModal = ({
         className={clsx(
           'rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50',
           variant === 'danger'
-            ? 'bg-error text-white hover:bg-red-600'
+            ? 'bg-error-light text-error-text hover:bg-error hover:text-white'
             : 'bg-primary text-primary-text hover:bg-primary-hover'
         )}
       >

@@ -38,10 +38,10 @@ export const LoginForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {error && (
         <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
+          className="border-error/30 rounded-md border bg-error-light p-3.5 text-sm text-error-text"
           role="alert"
         >
           {error}
@@ -84,20 +84,17 @@ export const LoginForm = () => {
         </button>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <label className="flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"
             name="remember"
             checked={formData.remember}
             onChange={handleChange}
-            className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-primary"
+            className="h-4 w-4 rounded border-border text-primary accent-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-secondary"
           />
-          <span className="text-sm text-text-secondary">Lembrar-me</span>
+          <span className="text-[13px] text-text-secondary">Lembrar-me</span>
         </label>
-        <Link to="/forgot-password" className="text-sm text-primary hover:underline">
-          Esqueci a senha
-        </Link>
       </div>
 
       <Button type="submit" fullWidth size="lg" loading={isLoading}>
@@ -111,9 +108,9 @@ export const LoginForm = () => {
         )}
       </Button>
 
-      <p className="text-center text-sm text-text-muted">
+      <p className="text-center text-[13px] text-text-muted">
         Não tem conta?{' '}
-        <Link to="/register" className="font-medium text-primary hover:underline">
+        <Link to="/register" className="font-semibold text-text-primary hover:underline">
           Cadastre-se
         </Link>
       </p>

@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Loader2, X, Camera } from 'lucide-react';
+import { Loader2, X, Camera, Globe2, Lock } from 'lucide-react';
 import { useCourse, useCreateCourse, useUpdateCourse } from '../../hooks/useApi';
 import type { CourseFormData } from '../../types';
-import { Button, Input, Textarea } from '../ui';
-import { clsx } from 'clsx';
+import { Button, Card, Input, Textarea, AccessDenied } from '../ui';
 
 export const CourseForm = () => {
   const navigate = useNavigate();
@@ -137,135 +136,168 @@ export const CourseForm = () => {
     );
   }
 
+  const canEdit = !isEditing || Boolean(course?.isOwner || course?.permission === 'EDIT');
+
+  if (isEditing && course && !canEdit) {
+    return (
+      <AccessDenied
+        title="Sem permissão para editar"
+        message="Seu acesso a este curso é somente de visualização."
+        backTo={`/courses/${id}`}
+        backLabel="Voltar ao curso"
+      />
+    );
+  }
+
+  const previewUrl = thumbnailPreview || existingThumbnail;
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {errors.form && (
         <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
+          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
           role="alert"
         >
           {errors.form}
         </div>
       )}
 
-      <Input
-        label="Título do Curso"
-        name="title"
-        type="text"
-        value={formData.title}
-        onChange={handleChange}
-        placeholder="Ex: Introdução ao TypeScript"
-        error={errors.title}
-        maxLength={200}
-        fullWidth
-      />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+        <Card padding="none">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-lg font-bold text-text-primary">Informações gerais</h2>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Dados que aparecem para quem acessa o curso.
+            </p>
+          </div>
+          <div className="space-y-4 p-5">
+            <Input
+              label="Título do curso"
+              name="title"
+              type="text"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="Ex: Introdução ao TypeScript"
+              error={errors.title}
+              maxLength={200}
+              fullWidth
+            />
 
-      <Textarea
-        label="Descrição"
-        name="description"
-        value={formData.description}
-        onChange={handleChange}
-        placeholder="Descreva o que os alunos vão aprender..."
-        rows={4}
-        fullWidth
-      />
+            <Textarea
+              label="Descrição"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Descreva o que os alunos vão aprender..."
+              rows={5}
+              fullWidth
+            />
+          </div>
+        </Card>
 
-      {/* Thumbnail */}
-      <div className="space-y-3">
-        <label className="block text-sm font-medium text-text-secondary">Thumbnail do Curso</label>
-
-        <div className="flex items-center gap-4">
-          {/* Preview */}
-          <div className="relative h-20 w-32 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-bg-tertiary">
-            {thumbnailPreview || existingThumbnail ? (
-              <>
-                <img
-                  src={thumbnailPreview || existingThumbnail!}
-                  alt="Preview da thumbnail"
-                  className="h-full w-full object-cover"
+        <div className="space-y-5">
+          <Card padding="none">
+            <div className="border-b border-border px-5 py-4">
+              <h2 className="text-lg font-bold text-text-primary">Publicação</h2>
+            </div>
+            <div className="p-5">
+              <label
+                htmlFor="isPublic"
+                className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-4 transition-colors hover:bg-bg-primary"
+              >
+                <input
+                  type="checkbox"
+                  name="isPublic"
+                  id="isPublic"
+                  checked={formData.isPublic}
+                  onChange={handleChange}
+                  className="mt-0.5 h-4 w-4 flex-none rounded border-border text-primary accent-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-secondary"
                 />
-                <button
-                  type="button"
-                  onClick={removeThumbnail}
-                  className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white transition-colors hover:bg-black/70"
-                  aria-label="Remover thumbnail"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <div className="flex h-full w-full items-center justify-center">
-                <Camera className="h-8 w-8 text-text-muted" />
+                <span>
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">
+                    {formData.isPublic ? (
+                      <Globe2 className="h-4 w-4" />
+                    ) : (
+                      <Lock className="h-4 w-4" />
+                    )}
+                    Curso público
+                  </span>
+                  <span className="mt-1 block text-xs leading-relaxed text-text-muted">
+                    {formData.isPublic
+                      ? 'Qualquer pessoa com o link pode visualizar este curso.'
+                      : 'Somente você e as pessoas com quem compartilhar terão acesso.'}
+                  </span>
+                </span>
+              </label>
+            </div>
+          </Card>
+
+          <Card padding="none">
+            <div className="border-b border-border px-5 py-4">
+              <h2 className="text-lg font-bold text-text-primary">Capa do curso</h2>
+            </div>
+            <div className="space-y-3 p-5">
+              <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-border bg-bg-tertiary">
+                {previewUrl ? (
+                  <>
+                    <img
+                      src={previewUrl}
+                      alt="Prévia da capa do curso"
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeThumbnail}
+                      className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
+                      aria-label="Remover capa"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1.5 text-text-muted">
+                    <Camera className="h-8 w-8" />
+                    <span className="text-xs">Sem capa</span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Upload */}
-          <div className="flex-1">
-            <label
-              className={clsx(
-                'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-4 transition-colors',
-                thumbnail || existingThumbnail
-                  ? 'border-border'
-                  : 'border-primary/50 hover:bg-primary-light/50 hover:border-primary'
+              <label
+                htmlFor="thumbnail-upload"
+                className="hover:border-text-muted/50 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border px-4 py-4 text-center transition-colors hover:bg-bg-primary"
+              >
+                <Camera className="mb-1.5 h-6 w-6 text-text-muted" />
+                <span className="text-sm font-semibold text-text-secondary">
+                  {previewUrl ? 'Clique para alterar' : 'Clique para enviar uma imagem'}
+                </span>
+                <span className="mt-0.5 text-[11px] text-text-muted">
+                  PNG, JPG ou WebP · máx. 5MB · 16:9
+                </span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleThumbnailChange}
+                  className="hidden"
+                  id="thumbnail-upload"
+                />
+              </label>
+
+              {errors.thumbnail && (
+                <p className="text-sm text-error" role="alert">
+                  {errors.thumbnail}
+                </p>
               )}
-            >
-              <Camera className="mb-2 h-8 w-8 text-text-muted" />
-              <span className="text-sm text-text-secondary">
-                {thumbnail || existingThumbnail
-                  ? 'Clique para alterar'
-                  : 'Clique ou arraste uma imagem'}
-              </span>
-              <p className="mt-1 text-xs text-text-muted">
-                PNG, JPG ou WebP • Máx. 5MB • Recomendado 1280x720
-              </p>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleThumbnailChange}
-                className="hidden"
-                id="thumbnail-upload"
-              />
-            </label>
-          </div>
+            </div>
+          </Card>
         </div>
       </div>
 
-      {/* Public/Private */}
-      <div className="flex items-center gap-3 rounded-lg bg-bg-secondary p-4">
-        <input
-          type="checkbox"
-          name="isPublic"
-          id="isPublic"
-          checked={formData.isPublic}
-          onChange={handleChange}
-          className="h-5 w-5 rounded border-border text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-primary"
-        />
-        <div>
-          <label htmlFor="isPublic" className="font-medium text-text-primary">
-            Curso Público
-          </label>
-          <p className="text-sm text-text-muted">
-            Qualquer pessoa com o link pode visualizar este curso
-          </p>
-        </div>
-      </div>
-
-      <div className="flex justify-end gap-3 pt-4">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
         <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
           Cancelar
         </Button>
         <Button type="submit" loading={isLoading}>
-          {isLoading ? (
-            <>
-              <Loader2 className="h-5 w-5" />
-              Salvando...
-            </>
-          ) : isEditing ? (
-            'Atualizar Curso'
-          ) : (
-            'Criar Curso'
-          )}
+          {isEditing ? 'Salvar alterações' : 'Criar curso'}
         </Button>
       </div>
     </form>

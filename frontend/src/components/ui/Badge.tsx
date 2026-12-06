@@ -18,8 +18,8 @@ export const Badge = ({
   onClick,
 }: BadgeProps) => {
   const variantStyles = {
-    primary: 'bg-primary-light text-primary-text border-transparent',
-    secondary: 'bg-bg-tertiary text-text-secondary border-border',
+    primary: 'bg-primary-light text-text-primary border-transparent',
+    secondary: 'bg-bg-tertiary text-text-secondary border-transparent',
     success: 'bg-success-light text-success-text border-transparent',
     warning: 'bg-warning-light text-warning-text border-transparent',
     error: 'bg-error-light text-error-text border-transparent',
@@ -27,9 +27,9 @@ export const Badge = ({
   };
 
   const sizeStyles = {
-    sm: 'px-2 py-0.5 text-xs',
-    md: 'px-2.5 py-1 text-sm',
-    lg: 'px-3 py-1.5 text-base',
+    sm: 'px-2 py-0.5 text-[11px]',
+    md: 'px-2.5 py-1 text-xs',
+    lg: 'px-3 py-1.5 text-sm',
   };
 
   const dotStyles = {
@@ -53,7 +53,7 @@ export const Badge = ({
     <Component
       onClick={onClick}
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full font-medium',
+        'inline-flex items-center gap-1.5 rounded-sm font-bold uppercase tracking-[0.02em]',
         'border transition-colors duration-fast',
         'focus:outline-none focus:ring-2 focus:ring-offset-2',
         variantStyles[variant],

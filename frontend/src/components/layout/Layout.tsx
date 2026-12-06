@@ -8,22 +8,26 @@ export const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg-primary">
-      <Header />
+    <div className="min-h-screen bg-bg-primary">
+      <a href="#main-content" className="skip-link">
+        Ir para o conteúdo
+      </a>
 
-      <div className="flex flex-1">
-        {/* Sidebar */}
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        {/* Main Content */}
-        <main className="min-w-0 flex-1 lg:ml-0">
-          <div className="min-h-[calc(100vh-4rem)] lg:ml-64">
-            <Outlet />
-          </div>
+      <div className="flex min-h-screen flex-col lg:pl-[var(--sidebar-width)]">
+        <Header onOpenSidebar={() => setSidebarOpen(true)} sidebarOpen={sidebarOpen} />
+
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1450px] flex-1 px-4 pb-10 pt-6 sm:px-6 lg:px-8"
+        >
+          <Outlet />
         </main>
-      </div>
 
-      <Footer />
+        <Footer />
+      </div>
     </div>
   );
 };

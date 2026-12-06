@@ -7,8 +7,7 @@ import {
   useSearchUsers,
   useUnshareCourse,
 } from '../../hooks/useApi';
-import { Button, Input } from '../ui';
-import { clsx } from 'clsx';
+import { Avatar, Button, Card, Input } from '../ui';
 
 interface ShareUser {
   id: string;
@@ -97,8 +96,9 @@ export const ShareCourseForm = () => {
         },
       ]);
       setSearchQuery('');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Erro ao compartilhar');
+    } catch (caught: unknown) {
+      const failure = caught as { response?: { data?: { error?: string } } };
+      setError(failure.response?.data?.error || 'Erro ao compartilhar');
     } finally {
       setIsLoading(false);
     }
@@ -132,141 +132,144 @@ export const ShareCourseForm = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-text-primary">Compartilhar Curso</h2>
-          <p className="text-sm text-text-muted">Gerencie quem tem acesso a este curso</p>
+    <div className="space-y-5">
+      <Card padding="none">
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="text-lg font-bold text-text-primary">Adicionar usuário</h2>
+          <p className="mt-0.5 text-xs text-text-muted">
+            Busque pelo login exato e escolha a permissão de acesso.
+          </p>
         </div>
-      </div>
 
-      {/* Add Share */}
-      <div className="space-y-4 rounded-xl bg-bg-secondary p-6">
-        <h3 className="font-medium text-text-primary">Adicionar Usuário</h3>
+        <div className="space-y-3 p-5">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Input
+                aria-label="Buscar usuário por login ou nome"
+                placeholder="Buscar usuário por login ou nome..."
+                value={searchQuery}
+                onChange={handleSearch}
+                leftIcon={<Search className="h-4 w-4" />}
+                rightIcon={
+                  isSearching ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-text-primary" />
+                  ) : undefined
+                }
+                fullWidth
+              />
+            </div>
 
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" />
-            <Input
-              placeholder="Buscar usuário por login ou nome..."
-              value={searchQuery}
-              onChange={handleSearch}
-              fullWidth
-            />
-            {isSearching && (
-              <Loader2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-primary" />
-            )}
+            <label className="sr-only" htmlFor="share-permission">
+              Permissão
+            </label>
+            <select
+              id="share-permission"
+              value={selectedPermission}
+              onChange={(e) => setSelectedPermission(e.target.value as 'VIEW' | 'EDIT')}
+              className="h-11 rounded-md border border-border bg-bg-secondary px-3 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-border-focus sm:w-40"
+            >
+              <option value="VIEW">Visualizar</option>
+              <option value="EDIT">Editar</option>
+            </select>
+
+            <Button
+              onClick={handleShare}
+              loading={isLoading}
+              disabled={!debouncedQuery.trim() || isLoading}
+              leftIcon={<UserPlus className="h-4 w-4" />}
+              className="sm:flex-none"
+            >
+              Compartilhar
+            </Button>
           </div>
 
-          <select
-            value={selectedPermission}
-            onChange={(e) => setSelectedPermission(e.target.value as 'VIEW' | 'EDIT')}
-            className="rounded-lg border border-border bg-bg-primary px-4 py-2.5 text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="VIEW">Visualizar</option>
-            <option value="EDIT">Editar</option>
-          </select>
-
-          <Button
-            onClick={handleShare}
-            loading={isLoading}
-            disabled={!debouncedQuery.trim() || isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-5 w-5" />
-                Compartilhando...
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-5 w-5" />
-                Compartilhar
-              </>
-            )}
-          </Button>
+          {error && (
+            <p className="flex items-center gap-1.5 text-sm text-error-text" role="alert">
+              <X className="h-4 w-4" />
+              {error}
+            </p>
+          )}
         </div>
+      </Card>
 
-        {error && (
-          <p className="flex items-center gap-1 text-sm text-error">
-            <X className="h-4 w-4" />
-            {error}
-          </p>
-        )}
-      </div>
-
-      {/* Current Shares */}
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-medium text-text-primary">Usuários com Acesso ({shares.length})</h3>
+      <Card padding="none">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+          <div>
+            <h2 className="text-lg font-bold text-text-primary">Usuários com acesso</h2>
+            <p className="mt-0.5 text-xs text-text-muted">
+              {shares.length} {shares.length === 1 ? 'pessoa' : 'pessoas'} neste curso
+            </p>
+          </div>
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-bg-tertiary text-text-primary">
+            <Users className="h-4 w-4" />
+          </span>
         </div>
 
         {isLoadingShares ? (
-          <div className="flex justify-center py-8">
+          <div className="flex justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : shares.length === 0 ? (
-          <div className="py-8 text-center text-text-muted">
-            <Users className="mx-auto mb-3 h-12 w-12 text-border" />
-            <p className="text-sm">Nenhum usuário compartilhado ainda</p>
-            <p className="text-xs">Adicione usuários acima para dar acesso ao curso</p>
+          <div className="px-6 py-12 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-bg-tertiary text-text-primary">
+              <Users className="h-6 w-6" />
+            </span>
+            <h3 className="mt-4 font-semibold text-text-primary">Nenhum usuário compartilhado</h3>
+            <p className="mt-1 text-sm text-text-muted">
+              Adicione usuários acima para dar acesso ao curso.
+            </p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <ul>
             {shares.map((share) => (
-              <div
+              <li
                 key={share.userId}
-                className="flex items-center justify-between rounded-lg border border-border bg-bg-secondary p-4"
+                className="flex flex-col gap-3 border-b border-border px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <span
-                      className={clsx(
-                        'flex h-10 w-10 items-center justify-center rounded-full text-base font-medium',
-                        share.user.avatarUrl ? '' : 'bg-bg-tertiary text-text-muted'
-                      )}
-                      style={
-                        share.user.avatarUrl
-                          ? { backgroundImage: `url(${share.user.avatarUrl})` }
-                          : {}
-                      }
-                    >
-                      {!share.user.avatarUrl && share.user.name?.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="font-medium text-text-primary">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar
+                    src={share.user.avatarUrl}
+                    name={share.user.name || share.user.login}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-text-primary">
                       {share.user.name || share.user.login}
                     </p>
-                    <p className="text-xs text-text-muted">@{share.user.login}</p>
+                    <p className="truncate text-xs text-text-muted">@{share.user.login}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-end gap-2">
+                  <label className="sr-only" htmlFor={`permission-${share.userId}`}>
+                    Permissão de {share.user.name || share.user.login}
+                  </label>
                   <select
+                    id={`permission-${share.userId}`}
                     value={share.permission}
                     onChange={(e) =>
                       handlePermissionChange(share.userId, e.target.value as 'VIEW' | 'EDIT')
                     }
-                    className="rounded-lg border border-border bg-bg-primary px-3 py-1.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="h-9 rounded-md border border-border bg-bg-secondary px-2.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
                   >
                     <option value="VIEW">Visualizar</option>
                     <option value="EDIT">Editar</option>
                   </select>
 
                   <button
+                    type="button"
                     onClick={() => handleUnshare(share.userId)}
-                    className="rounded-lg p-2 text-text-muted transition-colors hover:bg-error-light hover:text-error"
-                    aria-label="Remover acesso"
+                    className="grid h-9 w-9 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-error-light hover:text-error-text"
+                    aria-label={`Remover acesso de ${share.user.name || share.user.login}`}
                   >
-                    <X className="h-5 w-5" />
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

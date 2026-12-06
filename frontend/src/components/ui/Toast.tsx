@@ -101,7 +101,7 @@ const ToastItem = ({ toast, onRemove }: ToastItemProps) => {
     success: 'border-success bg-success-light text-success-text',
     error: 'border-error bg-error-light text-error-text',
     warning: 'border-warning bg-warning-light text-warning-text',
-    info: 'border-primary bg-primary-light text-primary-text',
+    info: 'border-primary bg-primary-light text-text-primary',
   };
 
   const Icon = icons[toast.type];

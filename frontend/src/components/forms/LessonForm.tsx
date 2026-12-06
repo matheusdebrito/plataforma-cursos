@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Loader2, Video, X, FileVideo } from 'lucide-react';
+import { Video, X, FileVideo } from 'lucide-react';
 import { useCreateLesson, useUpdateLesson } from '../../hooks/useApi';
 import { Button, Input, Textarea } from '../ui';
 import { clsx } from 'clsx';
@@ -203,7 +203,7 @@ export const LessonForm = ({
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       {errors.form && (
         <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
+          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
           role="alert"
         >
           {errors.form}
@@ -233,12 +233,14 @@ export const LessonForm = ({
       />
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-text-secondary">Ordem da Aula</label>
+        <label className="mb-1.5 block text-[13px] font-bold text-text-primary">
+          Ordem da aula
+        </label>
         <select
           name="orderIndex"
           value={formData.orderIndex}
           onChange={handleChange}
-          className="w-full rounded-lg border border-border bg-bg-primary px-4 py-2.5 text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+          className="h-11 w-full rounded-md border border-border bg-bg-secondary px-3 text-[15px] text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus"
         >
           {[...Array(50)].map((_, i) => (
             <option key={i} value={i}>
@@ -250,7 +252,7 @@ export const LessonForm = ({
 
       {/* Video Upload */}
       <div className="space-y-3">
-        <label className="block text-sm font-medium text-text-secondary">Vídeo da Aula</label>
+        <label className="block text-[13px] font-bold text-text-primary">Vídeo da aula</label>
 
         <div className="flex flex-col gap-4 md:flex-row">
           {/* Preview */}
@@ -286,12 +288,12 @@ export const LessonForm = ({
               onDragLeave={handleVideoDragLeave}
               onDrop={handleVideoDrop}
               className={clsx(
-                'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-4 transition-colors',
+                'flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed px-6 py-4 transition-colors',
                 isDragging && 'bg-primary-light/60 border-primary',
                 !isDragging &&
                   (videoFile || existingVideo
                     ? 'border-border'
-                    : 'border-primary/50 hover:bg-primary-light/50 hover:border-primary')
+                    : 'hover:border-text-muted/50 border-border hover:bg-bg-primary')
               )}
             >
               <Video className="mb-2 h-10 w-10 text-text-muted" />
@@ -333,30 +335,12 @@ export const LessonForm = ({
         </div>
       </div>
 
-      {errors.form && (
-        <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
-          role="alert"
-        >
-          {errors.form}
-        </div>
-      )}
-
-      <div className="flex justify-end gap-3 pt-4">
+      <div className="flex justify-end gap-2 border-t border-border pt-5">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" loading={isLoading}>
-          {isLoading ? (
-            <>
-              <Loader2 className="h-5 w-5" />
-              Salvando...
-            </>
-          ) : isEditing ? (
-            'Atualizar Aula'
-          ) : (
-            'Criar Aula'
-          )}
+          {isEditing ? 'Salvar alterações' : 'Criar aula'}
         </Button>
       </div>
     </form>

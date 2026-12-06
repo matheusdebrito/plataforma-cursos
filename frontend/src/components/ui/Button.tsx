@@ -27,50 +27,51 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref
   ) => {
-    const baseStyles = `
-      inline-flex items-center justify-center gap-2
-      font-medium rounded-lg transition-all duration-fast
-      focus:outline-none focus:ring-2 focus:ring-offset-2
-      disabled:opacity-50 disabled:cursor-not-allowed
-    `;
+    const baseStyles = clsx(
+      'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold',
+      'transition-all duration-fast',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
+      'disabled:cursor-not-allowed disabled:opacity-55'
+    );
 
     const variantStyles = {
-      primary:
-        'bg-primary text-primary-text hover:bg-primary-hover focus:ring-primary focus:ring-offset-bg-primary',
-      secondary:
-        'bg-bg-secondary text-text-primary border border-border hover:bg-bg-tertiary focus:ring-border focus:ring-offset-bg-primary',
-      outline:
-        'bg-transparent text-primary border border-primary hover:bg-primary-light focus:ring-primary focus:ring-offset-bg-primary',
-      ghost:
-        'bg-transparent text-text-secondary hover:bg-bg-secondary hover:text-text-primary focus:ring-border focus:ring-offset-bg-primary',
-      danger: 'bg-error text-white hover:bg-red-600 focus:ring-error focus:ring-offset-bg-primary',
+      primary: 'bg-primary text-primary-text hover:bg-primary-hover',
+      secondary: 'border border-border bg-bg-secondary text-text-primary hover:bg-bg-primary',
+      outline: 'border border-border bg-transparent text-text-primary hover:bg-primary-light',
+      ghost: 'bg-transparent text-text-secondary hover:bg-bg-tertiary hover:text-text-primary',
+      danger:
+        'border border-error/25 bg-error-light text-error-text hover:bg-error hover:text-white',
     };
 
     const sizeStyles = {
-      sm: 'px-3 py-1.5 text-sm',
-      md: 'px-4 py-2 text-base',
-      lg: 'px-6 py-3 text-lg',
+      sm: 'h-9 px-3 text-[13px]',
+      md: 'h-[42px] px-4 text-sm',
+      lg: 'h-12 px-6 text-base',
     };
-
-    const widthStyles = fullWidth ? 'w-full' : '';
 
     return (
       <button
         ref={ref}
         type={type}
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         className={clsx(
           baseStyles,
           variantStyles[variant],
           sizeStyles[size],
-          widthStyles,
+          fullWidth && 'w-full',
           className
         )}
         {...props}
       >
         {loading ? (
           <>
-            <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24">
+            <svg
+              className="h-4 w-4 animate-spin"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+            >
               <circle
                 className="opacity-25"
                 cx="12"
@@ -78,7 +79,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 r="10"
                 stroke="currentColor"
                 strokeWidth="4"
-                fill="none"
               />
               <path
                 className="opacity-75"
@@ -86,7 +86,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               />
             </svg>
-            <span>Carregando...</span>
+            {children}
           </>
         ) : (
           <>

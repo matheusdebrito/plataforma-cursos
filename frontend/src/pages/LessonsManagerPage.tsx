@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronLeft, Clock, Edit, Plus, Trash2, Video } from 'lucide-react';
-import { Button, Card, CardContent, Modal, Spinner } from '../components/ui';
+import { Button, Card, CardContent, Modal, Spinner, AccessDenied } from '../components/ui';
 import { LessonForm } from '../components/forms';
 import { useCourse, useDeleteLesson, useLessons, useReorderLessons } from '../hooks/useApi';
 import type { Lesson } from '../types';
 import { formatDuration } from '../utils';
+import { clsx } from 'clsx';
 
 type ApiFailure = { response?: { data?: { error?: string } } };
 
@@ -66,48 +67,60 @@ export const LessonsManagerPage = () => {
     );
   }
 
+  const canManage = Boolean(course?.isOwner || course?.permission === 'EDIT');
+
+  if (course && !canManage) {
+    return (
+      <AccessDenied
+        title="Sem permissão para gerenciar aulas"
+        message="Seu acesso a este curso é somente de visualização."
+        backTo={`/courses/${courseId}`}
+        backLabel="Voltar ao curso"
+      />
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 lg:p-8">
-      <div className="rounded-2xl border border-border bg-bg-secondary p-5 shadow-sm sm:p-7">
-        <Link
-          to={`/courses/${courseId}`}
-          className="mb-4 inline-flex items-center gap-1 text-sm text-text-muted transition-colors hover:text-primary"
-        >
-          <ChevronLeft className="h-4 w-4" /> Voltar ao curso
-        </Link>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-1 text-sm font-medium text-primary">Conteúdo do curso</p>
-            <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">Gerenciar aulas</h1>
-            <p className="mt-2 text-text-muted">
-              {course?.title ?? 'Curso'} · {lessons.length}{' '}
-              {lessons.length === 1 ? 'aula' : 'aulas'}
-            </p>
-          </div>
-          <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />}>
-            Nova aula
-          </Button>
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <Link
+            to={`/courses/${courseId}`}
+            className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-text-muted transition-colors hover:text-text-primary"
+          >
+            <ChevronLeft className="h-4 w-4" /> Voltar ao curso
+          </Link>
+          <h1 className="text-[27px] font-extrabold tracking-[-0.04em] text-text-primary sm:text-[31px]">
+            Gerenciar aulas
+          </h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            {course?.title ?? 'Curso'} · {lessons.length}{' '}
+            {lessons.length === 1 ? 'aula cadastrada' : 'aulas cadastradas'}
+          </p>
         </div>
+        <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />}>
+          Nova aula
+        </Button>
       </div>
 
       {(error || actionError) && (
         <div
           role="alert"
-          className="rounded-xl border border-error bg-error-light p-4 text-sm text-error-text"
+          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
         >
           {actionError || 'Não foi possível carregar as aulas.'}
         </div>
       )}
 
-      <Card>
+      <Card padding="none">
         <CardContent className="p-0">
           {lessons.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light">
-                <Video className="h-7 w-7 text-primary" />
-              </div>
-              <h2 className="font-semibold text-text-primary">Seu curso ainda não tem aulas</h2>
-              <p className="mx-auto mb-5 mt-2 max-w-md text-sm text-text-muted">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-xl bg-bg-tertiary text-text-primary">
+                <Video className="h-6 w-6" />
+              </span>
+              <h2 className="mt-4 font-bold text-text-primary">Seu curso ainda não tem aulas</h2>
+              <p className="mx-auto mb-5 mt-1.5 max-w-md text-sm text-text-muted">
                 Adicione o primeiro vídeo. Depois você poderá editar, excluir e organizar a
                 sequência.
               </p>
@@ -116,72 +129,98 @@ export const LessonsManagerPage = () => {
               </Button>
             </div>
           ) : (
-            <ol className="divide-y divide-border">
-              {lessons.map((lesson, index) => (
-                <li
-                  key={lesson.id}
-                  className="hover:bg-bg-tertiary/50 flex flex-col gap-4 p-4 transition-colors sm:flex-row sm:items-center"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light font-semibold text-primary-text">
-                      {index + 1}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-text-primary">{lesson.title}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-text-muted">
-                        <span className="inline-flex items-center gap-1">
+            <>
+              <div className="hidden grid-cols-[minmax(0,1fr)_120px_100px_150px] items-center gap-3 border-b border-border bg-bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-text-muted md:grid">
+                <span>Aula</span>
+                <span>Duração</span>
+                <span>Posição</span>
+                <span className="text-right">Ações</span>
+              </div>
+
+              <ol>
+                {lessons.map((lesson, index) => (
+                  <li
+                    key={lesson.id}
+                    className={clsx(
+                      'grid grid-cols-1 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0',
+                      'md:grid-cols-[minmax(0,1fr)_120px_100px_150px] md:px-5',
+                      'hover:bg-bg-primary/60 transition-colors'
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-bg-tertiary text-sm font-bold text-text-primary">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text-primary">
+                          {lesson.title}
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-text-muted md:hidden">
                           <Clock className="h-3.5 w-3.5" />
                           {formatDuration(lesson.durationSeconds ?? 0)}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Video className="h-3.5 w-3.5" />
-                          Vídeo
-                        </span>
+                        </p>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      onClick={() => moveLesson(index, -1)}
-                      disabled={index === 0 || reorderLessons.isPending}
-                      className="rounded-lg p-2 text-text-muted hover:bg-bg-tertiary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
-                      aria-label={`Mover ${lesson.title} para cima`}
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveLesson(index, 1)}
-                      disabled={index === lessons.length - 1 || reorderLessons.isPending}
-                      className="rounded-lg p-2 text-text-muted hover:bg-bg-tertiary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
-                      aria-label={`Mover ${lesson.title} para baixo`}
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingLesson(lesson);
-                        setShowForm(true);
-                      }}
-                      className="rounded-lg p-2 text-text-muted hover:bg-bg-tertiary hover:text-primary"
-                      aria-label={`Editar ${lesson.title}`}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeletingLesson(lesson)}
-                      className="rounded-lg p-2 text-text-muted hover:bg-error-light hover:text-error"
-                      aria-label={`Excluir ${lesson.title}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ol>
+
+                    <div className="hidden items-center gap-1.5 text-xs text-text-muted md:flex">
+                      <Clock className="h-3.5 w-3.5" />
+                      {formatDuration(lesson.durationSeconds ?? 0)}
+                    </div>
+
+                    <div className="hidden text-xs text-text-muted md:block">
+                      {lesson.orderIndex + 1}ª posição
+                    </div>
+
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveLesson(index, -1)}
+                        disabled={index === 0 || reorderLessons.isPending}
+                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
+                        aria-label={`Mover ${lesson.title} para cima`}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveLesson(index, 1)}
+                        disabled={index === lessons.length - 1 || reorderLessons.isPending}
+                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
+                        aria-label={`Mover ${lesson.title} para baixo`}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingLesson(lesson);
+                          setShowForm(true);
+                        }}
+                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary"
+                        aria-label={`Editar ${lesson.title}`}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingLesson(lesson)}
+                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-error-light hover:text-error-text"
+                        aria-label={`Excluir ${lesson.title}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="flex items-center justify-between gap-3 border-t border-border bg-bg-primary px-5 py-3 text-[11px] text-text-muted">
+                <span>
+                  {lessons.length} {lessons.length === 1 ? 'aula' : 'aulas'} no curso
+                </span>
+                <span>Use as setas para reordenar</span>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -206,11 +245,11 @@ export const LessonsManagerPage = () => {
         title="Excluir aula"
         size="sm"
       >
-        <p className="mb-5 text-text-secondary">
-          Excluir <strong>{deletingLesson?.title}</strong>? O vídeo armazenado também será removido
-          e esta ação não pode ser desfeita.
+        <p className="mb-5 text-sm text-text-secondary">
+          Excluir <strong className="text-text-primary">{deletingLesson?.title}</strong>? O vídeo
+          armazenado também será removido e esta ação não pode ser desfeita.
         </p>
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDeletingLesson(null)}>
             Cancelar
           </Button>

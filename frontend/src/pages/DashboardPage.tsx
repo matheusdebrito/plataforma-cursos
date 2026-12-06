@@ -4,9 +4,9 @@ import { BookOpen, FolderOpen, Globe2, Play, Plus, Users } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useCourses } from '../hooks/useApi';
 import { Avatar, Badge, Button, Spinner } from '../components/ui';
+import { CourseCover } from '../components/courses';
 import type { Course } from '../types';
 import { formatRelativeTime } from '../utils';
-import { clsx } from 'clsx';
 
 export const DashboardPage = () => {
   const { user } = useAuth();
@@ -31,74 +31,115 @@ export const DashboardPage = () => {
     )
     .slice(0, 3);
 
+  const resumeCourse = continueCourses[0];
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8 p-4 sm:p-6 lg:p-8">
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-bg-secondary px-6 py-8 shadow-sm sm:px-8">
-        <div
-          className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-primary-light opacity-70 blur-3xl"
-          aria-hidden="true"
-        />
+    <div className="space-y-7">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-[27px] font-extrabold tracking-[-0.04em] text-text-primary sm:text-[31px]">
+            Olá, {user?.name?.split(' ')[0] || user?.login}
+          </h1>
+          <p className="mt-1 text-sm text-text-secondary">
+            Veja como está sua jornada e organize seus conteúdos.
+          </p>
+        </div>
+        <Link to="/courses/new">
+          <Button leftIcon={<Plus className="h-4 w-4" />}>Novo curso</Button>
+        </Link>
+      </div>
+
+      <section className="relative overflow-hidden rounded-3xl bg-[#171717] px-6 py-7 text-white sm:px-7">
+        <span className="pointer-events-none absolute -right-8 -top-24 h-64 w-64 rounded-full border border-white/15" />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="mb-2 text-sm font-semibold text-primary">
-              Sua biblioteca de conhecimento
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/60">
+              Sua evolução importa
             </p>
-            <h1 className="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">
-              Olá, {user?.name?.split(' ')[0] || user?.login}
-            </h1>
-            <p className="mt-3 max-w-2xl text-text-muted">
-              Organize seus vídeos em cursos, acompanhe o progresso e compartilhe conteúdos com quem
-              você quiser.
+            <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em]">
+              {resumeCourse ? 'Continue de onde parou.' : 'Comece sua biblioteca.'}
+            </h2>
+            <p className="mt-1.5 max-w-xl text-sm text-white/70">
+              {resumeCourse
+                ? 'Uma nova etapa está a uma aula de distância. Retome seu curso em andamento.'
+                : 'Crie seu primeiro curso, adicione aulas em vídeo e compartilhe com quem quiser.'}
             </p>
           </div>
-          <Link to="/courses/new">
-            <Button size="lg" leftIcon={<Plus className="h-5 w-5" />}>
-              Criar curso
-            </Button>
-          </Link>
+          {resumeCourse ? (
+            <Link
+              to={`/courses/${resumeCourse.id}/lessons/${resumeCourse.progress!.lastLesson!.id}`}
+            >
+              <Button
+                variant="secondary"
+                leftIcon={<Play className="h-4 w-4" />}
+                className="border-white/20 !bg-white !text-[#171717] hover:!bg-white/90"
+              >
+                Retomar aprendizado
+              </Button>
+            </Link>
+          ) : (
+            <Link to="/courses/new">
+              <Button
+                variant="secondary"
+                leftIcon={<Plus className="h-4 w-4" />}
+                className="border-white/20 !bg-white !text-[#171717] hover:!bg-white/90"
+              >
+                Criar curso
+              </Button>
+            </Link>
+          )}
         </div>
       </section>
 
-      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <section aria-label="Resumo" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           icon={<FolderOpen className="h-5 w-5" />}
           label="Meus cursos"
           value={ownedCourses.length}
-          tone="primary"
+          hint="Criados por você"
         />
         <StatCard
           icon={<Users className="h-5 w-5" />}
           label="Compartilhados"
           value={sharedCourses.length}
-          tone="success"
+          hint="Com acesso recebido"
         />
         <StatCard
           icon={<BookOpen className="h-5 w-5" />}
           label="Aulas publicadas"
           value={lessonsCount}
-          tone="warning"
+          hint="Total nos seus cursos"
         />
         <StatCard
           icon={<Globe2 className="h-5 w-5" />}
           label="Cursos públicos"
           value={publicCount}
-          tone="primary"
+          hint="Visíveis por link"
         />
       </section>
 
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-error bg-error-light p-4 text-error-text"
+          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
         >
           Não foi possível carregar seus cursos.
         </div>
       )}
 
       {continueCourses.length > 0 && (
-        <section className="space-y-4">
-          <SectionTitle title="Continue assistindo" subtitle="Retome exatamente de onde parou" />
-          <div className="grid gap-4 md:grid-cols-3">
+        <section className="space-y-3">
+          <SectionTitle
+            title="Continue aprendendo"
+            subtitle="Seus cursos em andamento."
+            action={
+              <span className="text-xs font-semibold text-text-muted">
+                {continueCourses.length}{' '}
+                {continueCourses.length === 1 ? 'curso em andamento' : 'cursos em andamento'}
+              </span>
+            }
+          />
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {continueCourses.map((course) => (
               <ContinueCard key={course.id} course={course} />
             ))}
@@ -106,15 +147,12 @@ export const DashboardPage = () => {
         </section>
       )}
 
-      <section className="space-y-4">
+      <section className="space-y-3">
         <SectionTitle
           title="Meus cursos"
-          subtitle="Conteúdos criados e administrados por você"
+          subtitle="Conteúdos criados e administrados por você."
           action={
-            <Link
-              className="text-sm font-medium text-primary hover:text-primary-hover"
-              to="/courses/new"
-            >
+            <Link className="text-link text-sm" to="/courses/new">
               Novo curso
             </Link>
           }
@@ -131,10 +169,10 @@ export const DashboardPage = () => {
       </section>
 
       {sharedCourses.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <SectionTitle
             title="Compartilhados comigo"
-            subtitle="Cursos de outros criadores aos quais você tem acesso"
+            subtitle="Cursos de outros criadores aos quais você tem acesso."
           />
           <CoursesGrid
             courses={sharedCourses}
@@ -151,30 +189,26 @@ const StatCard = ({
   icon,
   label,
   value,
-  tone,
+  hint,
 }: {
   icon: ReactNode;
   label: string;
   value: number;
-  tone: 'primary' | 'success' | 'warning';
-}) => {
-  const tones = {
-    primary: 'bg-primary-light text-primary-text',
-    success: 'bg-success-light text-success-text',
-    warning: 'bg-warning-light text-warning-text',
-  };
-  return (
-    <div className="rounded-2xl border border-border bg-bg-secondary p-4 shadow-sm sm:p-5">
-      <div
-        className={clsx('mb-4 flex h-10 w-10 items-center justify-center rounded-xl', tones[tone])}
-      >
+  hint: string;
+}) => (
+  <div className="rounded-xl border border-border bg-bg-secondary p-4 shadow-md">
+    <div className="flex items-start justify-between gap-2">
+      <p className="text-xs font-semibold text-text-muted">{label}</p>
+      <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-bg-tertiary text-text-primary">
         {icon}
-      </div>
-      <p className="text-2xl font-bold text-text-primary">{value}</p>
-      <p className="mt-1 text-xs text-text-muted sm:text-sm">{label}</p>
+      </span>
     </div>
-  );
-};
+    <p className="mt-3 text-[27px] font-extrabold leading-none tracking-[-0.04em] text-text-primary">
+      {value}
+    </p>
+    <p className="mt-2 text-[11px] text-text-muted">{hint}</p>
+  </div>
+);
 
 const SectionTitle = ({
   title,
@@ -187,8 +221,8 @@ const SectionTitle = ({
 }) => (
   <div className="flex items-end justify-between gap-4">
     <div>
-      <h2 className="text-xl font-bold text-text-primary">{title}</h2>
-      <p className="mt-1 text-sm text-text-muted">{subtitle}</p>
+      <h2 className="text-[19px] font-bold tracking-[-0.02em] text-text-primary">{title}</h2>
+      <p className="mt-0.5 text-[13px] text-text-muted">{subtitle}</p>
     </div>
     {action}
   </div>
@@ -211,10 +245,12 @@ const CoursesGrid = ({
 }) => {
   if (courses.length === 0)
     return (
-      <div className="bg-bg-secondary/60 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-        <FolderOpen className="mx-auto h-10 w-10 text-text-muted" />
+      <div className="rounded-xl border border-dashed border-border bg-bg-secondary px-6 py-12 text-center">
+        <span className="mx-auto grid h-10 w-10 place-items-center rounded-lg bg-bg-tertiary text-text-primary">
+          <FolderOpen className="h-5 w-5" />
+        </span>
         <h3 className="mt-4 font-semibold text-text-primary">{emptyTitle}</h3>
-        <p className="mx-auto mt-2 max-w-md text-sm text-text-muted">{emptyText}</p>
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-text-muted">{emptyText}</p>
       </div>
     );
   return (
@@ -231,56 +267,57 @@ const CourseCard = ({ course }: { course: Course }) => {
   return (
     <Link
       to={`/courses/${course.id}`}
-      className="hover:border-primary/50 group overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg"
+      className="hover:border-text-muted/40 group flex flex-col overflow-hidden rounded-xl border border-border bg-bg-secondary shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-bg-tertiary">
-        {course.thumbnailUrl ? (
-          <img
-            src={course.thumbnailUrl}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <BookOpen className="h-12 w-12 text-text-muted" />
-          </div>
-        )}
-        <div className="absolute left-3 top-3 flex gap-2">
+      <div className="relative">
+        <CourseCover
+          title={course.title}
+          thumbnailUrl={course.thumbnailUrl}
+          className="aspect-[16/9]"
+        />
+        <div className="absolute left-3 top-3 flex gap-1.5">
           {!course.isOwner && (
             <Badge variant={course.permission === 'EDIT' ? 'warning' : 'secondary'} size="sm">
               {course.permission === 'EDIT' ? 'Editor' : 'Aluno'}
             </Badge>
           )}
           {course.isPublic && (
-            <Badge variant="outline" size="sm">
+            <Badge variant="outline" size="sm" className="border-white/30 bg-black/20 text-white">
               Público
             </Badge>
           )}
         </div>
       </div>
-      <div className="p-5">
-        <h3 className="truncate text-lg font-semibold text-text-primary transition-colors group-hover:text-primary">
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        <h3 className="line-clamp-1 text-[17px] font-bold tracking-[-0.02em] text-text-primary transition-colors group-hover:underline">
           {course.title}
         </h3>
-        <p className="mt-2 line-clamp-2 min-h-10 text-sm text-text-muted">
+        <p className="line-clamp-2 min-h-[34px] text-[13px] leading-relaxed text-text-secondary">
           {course.description || 'Sem descrição.'}
         </p>
-        <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-text-muted">
-          <span className="flex items-center gap-2">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-text-muted">
+          <span className="flex min-w-0 items-center gap-2">
             <Avatar name={course.owner.name || course.owner.login} size="xs" />
-            {course.owner.name || course.owner.login}
+            <span className="truncate">{course.owner.name || course.owner.login}</span>
           </span>
-          <span>
+          <span className="flex-none">
             {course.lessonsCount} {course.lessonsCount === 1 ? 'aula' : 'aulas'}
           </span>
         </div>
         {progress > 0 && (
-          <div className="mt-4">
-            <div className="mb-1 flex justify-between text-xs">
+          <div>
+            <div className="mb-1 flex justify-between text-[11px]">
               <span className="text-text-muted">Progresso</span>
-              <span className="font-medium text-text-primary">{Math.round(progress)}%</span>
+              <span className="font-bold text-text-primary">{Math.round(progress)}%</span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-bg-tertiary">
+            <div
+              className="h-1.5 overflow-hidden rounded-full bg-bg-tertiary"
+              role="progressbar"
+              aria-label="Progresso do curso"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress)}
+            >
               <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
             </div>
           </div>
@@ -295,23 +332,48 @@ const ContinueCard = ({ course }: { course: Course }) => {
   return (
     <Link
       to={`/courses/${course.id}/lessons/${progress.lastLesson!.id}`}
-      className="hover:border-primary/50 group flex gap-4 rounded-2xl border border-border bg-bg-secondary p-4 transition-colors"
+      className="hover:border-text-muted/40 group grid overflow-hidden rounded-xl border border-border bg-bg-secondary shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg sm:grid-cols-[150px_minmax(0,1fr)]"
     >
-      <div className="flex h-16 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-light">
-        {course.thumbnailUrl ? (
-          <img src={course.thumbnailUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <Play className="h-6 w-6 text-primary" />
-        )}
+      <div className="relative hidden sm:block">
+        <CourseCover
+          title={course.title}
+          thumbnailUrl={course.thumbnailUrl}
+          compact
+          className="h-full min-h-[160px]"
+        />
       </div>
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-text-primary group-hover:text-primary">
+      <div className="flex flex-col gap-2.5 p-4">
+        <Badge variant="secondary" size="sm" className="self-start">
+          {course.isOwner ? 'Seu curso' : 'Compartilhado'}
+        </Badge>
+        <p className="line-clamp-2 font-bold leading-snug text-text-primary group-hover:underline">
           {course.title}
         </p>
-        <p className="mt-1 truncate text-xs text-text-muted">{progress.lastLesson!.title}</p>
-        <p className="mt-2 text-xs text-text-muted">
-          {Math.round(progress.progressPercent)}% · {formatRelativeTime(progress.lastWatchedAt)}
-        </p>
+        <p className="truncate text-xs text-text-muted">{progress.lastLesson!.title}</p>
+        <div className="mt-auto space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] text-text-muted">
+            <span>Seu progresso</span>
+            <span className="font-bold text-text-primary">
+              {Math.round(progress.progressPercent)}%
+            </span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-bg-tertiary"
+            role="progressbar"
+            aria-label="Progresso do curso"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress.progressPercent)}
+          >
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${progress.progressPercent}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Última atividade {formatRelativeTime(progress.lastWatchedAt)}
+          </p>
+        </div>
       </div>
     </Link>
   );
