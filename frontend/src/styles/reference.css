@@ -769,6 +769,7 @@ input[type='radio'] {
   padding: 11px 30px 11px 12px;
   color: var(--text);
   max-width: 100%;
+  width: auto;
 }
 .chips {
   display: flex;

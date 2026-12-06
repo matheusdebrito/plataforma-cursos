@@ -55,7 +55,7 @@ plataforma-cursos/
         ├── contexts/           # AuthContext, ThemeContext
         ├── hooks/              # useAuth, useTheme, useToast, useTabs, useTooltip, useApi
         ├── services/           # api, auth, courses, lessons, progress, shares, tokenStore
-        ├── pages/              # 8 páginas roteadas
+        ├── pages/              # 15 páginas roteadas (públicas + área do aluno)
         ├── styles/             # globals.css, reference.css, variables.css, themes.css
         ├── test/               # setup do Vitest (jest-dom)
         └── types/ / utils/
@@ -85,8 +85,8 @@ plataforma-cursos/
 |-------------|---------|----------|
 | `npm run typecheck` | ✅ 0 erros | ✅ 0 erros |
 | `npm run lint` | ✅ 0 erros / 0 warnings | ✅ 0 erros / 0 warnings |
-| `npm test` | ✅ 12 testes / 5 arquivos | ✅ 16 testes / 7 arquivos |
-| `npm run test:coverage` | ✅ 11,24% linhas | ✅ 6,18% linhas |
+| `npm test` | ✅ 13 testes / 5 arquivos | ✅ 18 testes / 8 arquivos |
+| `npm run test:coverage` | ✅ 11,06% linhas | ✅ 5,79% linhas |
 | `npm run build` | ✅ | ✅ |
 
 **Ambiente Docker**: `docker compose up -d --build` validado com Postgres em **localhost:5434**, migrações aplicadas (`prisma migrate deploy`) e seed executado.
@@ -103,6 +103,8 @@ Referência obrigatória: `layout-plataforma-cursos-preto.html` (protótipo visu
 - **CSS do protótipo portado** para `frontend/src/styles/reference.css` (classes `shell`, `sidebar`, `appbar`, `app-content`, `welcome`, `kpis`, `dashboard-cols`, `detail-*`, `lesson-*`, `auth-*`, `table-*`, `editor-*`, `module`, `cover`, `pill`, `btn`, `field`).
 - **Tokens/aliases**: `--bg`, `--surface`, `--text`, `--muted`, `--line`, `--brand`, `--brand-dark`, `--soft`, `--green`, `--shadow`, `--radius`, `--sidebar` mapeados para as variáveis semânticas (light/dark).
 - **Shell**: substituído pelo layout do protótipo — sidebar 244px + appbar 69px + `app-content` (max 1450px); drawer mobile com overlay e `Esc`; rodapé removido das telas internas (como na referência).
+- **Site público**: landing (`/` quando deslogado), catálogo (`/cursos`), detalhe público (`/cursos/:id`) e ajuda (`/ajuda`) com `topbar`/`footer` da referência. Catálogo usa a API pública real (`isPublic`), sem expor URLs de vídeo.
+- **Área do aluno**: dashboard (`/`), meus cursos (`/meus-cursos`), perfil (`/perfil`) e ajuda. Perfil usa update de perfil + troca de senha reais.
 - **Dashboard**: `app-head`, banner `welcome`, `kpis` reais, `dashboard-cols` com “Continue aprendendo”, “Atividade recente” (derivada de dados reais) e “Próximo objetivo”; cards `course`/`continue-card` com capa no padrão `cover`.
 - **Curso**: `detail-layout` / `detail-main` / `detail-summary` sticky, `module` para o currículo e `check-list` com dados reais de acesso/visibilidade.
 - **Aula**: rota agora fora do shell (como no protótipo): `lesson-header` + `lesson-layout` (player + `lesson-side`), currículo abaixo do player no mobile. Abas e materiais não foram criados por não existirem no domínio.
@@ -118,7 +120,7 @@ Referência obrigatória: `layout-plataforma-cursos-preto.html` (protótipo visu
 - **Guards de UI**: edição/gerenciamento/compartilhamento exibem “acesso restrito” para VIEW; backend continua autoridade.
 
 ### Telas do protótipo não implementadas (sugestões, fora do escopo)
-Catálogo público com filtros, landing com categorias, certificados, perfil, central de ajuda, recuperação de senha, painel administrativo separado, módulos de curso, abas de aula (materiais/anotações/discussão), matrícula e pagamentos. Não foram criadas para não introduzir funcionalidades/endpoints novos.
+Certificados, painel administrativo global com métricas/alunos, módulos de curso (accordion), abas de aula (materiais/anotações/discussão), recuperação de senha por e-mail e matrícula/pagamentos. Essas telas exigiriam modelos/endpoints novos e não foram criadas para não introduzir funcionalidades fictícias.
 
 ---
 
@@ -138,6 +140,8 @@ Catálogo público com filtros, landing com categorias, certificados, perfil, ce
 ### Frontend
 - AuthContext com restauração de sessão via refresh httpOnly e access token em memória
 - ThemeContext (light/dark + preferência do sistema + anti-FOUC)
+- Catálogo público, landing, detalhe público e central de ajuda
+- Meus cursos, perfil (dados + troca de senha) e dashboard
 - React Query hooks para cursos, aulas e progresso
 - Componentes UI atômicos, layout responsivo e 9 páginas
 - Player de vídeo com auto-save de posição e resume
@@ -156,7 +160,7 @@ Catálogo público com filtros, landing com categorias, certificados, perfil, ce
 
 | Item | Status | O que falta |
 |------|--------|-------------|
-| Cobertura de testes | Baixa (11,24% backend / 6,18% frontend) | Testar services/controllers e fluxos de UI; definir thresholds no CI |
+| Cobertura de testes | Baixa (11,06% backend / 5,79% frontend) | Testar services/controllers e fluxos de UI; definir thresholds no CI |
 | Video Streaming (Range Requests) | Não implementado | Servir vídeo com `Range` para seek/streaming eficiente |
 | Extração de duração do vídeo | Não implementado | ffprobe no upload |
 | Avatar upload no perfil | Parcial | Backend suporta; frontend não integrado |
@@ -175,8 +179,8 @@ Catálogo público com filtros, landing com categorias, certificados, perfil, ce
 
 | Pacote | Framework | Arquivos | Testes | Cobertura (linhas) |
 |--------|-----------|----------|--------|--------------------|
-| Backend | Vitest | 5 | 12 | 11,24% |
-| Frontend | Vitest + RTL + jsdom | 7 | 16 | 6,18% |
+| Backend | Vitest | 5 | 13 | 11,06% |
+| Frontend | Vitest + RTL + jsdom | 8 | 18 | 5,79% |
 | E2E | — | Manual via API | Fluxo crítico | — |
 
 - `backend/vitest.config.ts`: ambiente node, coverage v8 (`text`, `html`, `lcov`)

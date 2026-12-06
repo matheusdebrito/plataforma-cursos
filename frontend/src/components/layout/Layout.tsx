@@ -1,9 +1,14 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 
-export const Layout = () => {
+interface LayoutProps {
+  children?: ReactNode;
+}
+
+export const Layout = ({ children }: LayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -17,7 +22,7 @@ export const Layout = () => {
       <div className="workspace">
         <Header onOpenSidebar={() => setSidebarOpen(true)} sidebarOpen={sidebarOpen} />
         <main id="main-content" className="app-content" tabIndex={-1}>
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
     </div>

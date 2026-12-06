@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createCourseSchema, listCoursesSchema } from './course.validation';
+import {
+  createCourseSchema,
+  listCoursesSchema,
+  listPublicCoursesSchema,
+} from './course.validation';
 
 describe('course validation', () => {
   it('converte booleanos enviados por multipart sem transformar "false" em true', () => {
@@ -16,5 +20,11 @@ describe('course validation', () => {
     });
 
     expect(parsed.query).toMatchObject({ page: 2, limit: 20, shared: true });
+  });
+
+  it('valida a query do catálogo público com defaults', () => {
+    const parsed = listPublicCoursesSchema.parse({ query: {} });
+
+    expect(parsed.query).toMatchObject({ page: 1, limit: 12, sort: 'recent' });
   });
 });

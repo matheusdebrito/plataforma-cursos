@@ -2,7 +2,7 @@
 
 import { prisma } from '../../config/database';
 import { getStorageProvider } from '../../config/storage';
-import type { CourseListQuery, CourseWithRelations } from './course.types';
+import type { CourseListQuery, CourseWithRelations, PublicCourseListQuery } from './course.types';
 
 export const courseRepository = {
   async userExists(userId: string): Promise<boolean> {
@@ -72,6 +72,65 @@ export const courseRepository = {
     });
 
     return { data, total };
+  },
+
+  // Catálogo público: cursos marcados como públicos
+  async findPublic(query: PublicCourseListQuery) {
+    const { page = 1, limit = 12, search, sort = 'recent' } = query;
+    const skip = (page - 1) * limit;
+
+    const where = {
+      isPublic: true,
+      ...(search
+        ? {
+            OR: [
+              { title: { contains: search, mode: 'insensitive' as const } },
+              { description: { contains: search, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const [courses, total] = await Promise.all([
+      prisma.course.findMany({
+        where,
+        include: {
+          owner: { select: { id: true, login: true, name: true, avatarUrl: true } },
+          _count: { select: { lessons: true } },
+        },
+        orderBy: sort === 'title' ? { title: 'asc' } : { updatedAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.course.count({ where }),
+    ]);
+
+    const data = courses.map((course) => {
+      const { _count, ...courseData } = course;
+      return { ...courseData, lessonsCount: _count.lessons };
+    });
+
+    return { data, total };
+  },
+
+  // Detalhe público: metadados + currículo, sem URLs de vídeo
+  async findPublicById(courseId: string) {
+    return prisma.course.findFirst({
+      where: { id: courseId, isPublic: true },
+      include: {
+        owner: { select: { id: true, login: true, name: true, avatarUrl: true } },
+        lessons: {
+          orderBy: { orderIndex: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            durationSeconds: true,
+            orderIndex: true,
+          },
+        },
+      },
+    });
   },
 
   // Buscar curso por ID com relações

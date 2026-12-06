@@ -1,24 +1,33 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 import { useTheme } from './hooks/useTheme';
 import { Layout } from './components/layout/Layout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { DashboardPage } from './pages/DashboardPage';
+import { HomePage } from './pages/HomePage';
+import { MyCoursesPage } from './pages/MyCoursesPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { CatalogPage } from './pages/CatalogPage';
+import { PublicCoursePage } from './pages/PublicCoursePage';
+import { HelpPage } from './pages/HelpPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
 import { LessonPlayerPage } from './pages/LessonPlayerPage';
 import { CourseFormPage } from './pages/CourseFormPage';
 import { LessonsManagerPage } from './pages/LessonsManagerPage';
 import { ShareCoursePage } from './pages/ShareCoursePage';
 
-// Rotas públicas
+// Rotas públicas (login/cadastro) — redireciona autenticados para a origem
 const PublicRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { resolvedTheme } = useTheme();
+  const location = useLocation();
 
   if (isLoading)
     return <div className="flex h-screen items-center justify-center">Carregando...</div>;
-  if (isAuthenticated) return <Navigate to="/" replace />;
+  if (isAuthenticated) {
+    const state = location.state as { from?: { pathname?: string } } | null;
+    return <Navigate to={state?.from?.pathname ?? '/'} replace />;
+  }
 
   document.documentElement.className = resolvedTheme;
   return <Outlet />;
@@ -28,33 +37,37 @@ const PublicRoute = () => {
 const ProtectedRoute = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { resolvedTheme } = useTheme();
+  const location = useLocation();
 
   if (isLoading)
     return <div className="flex h-screen items-center justify-center">Carregando...</div>;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
 
   document.documentElement.className = resolvedTheme;
   return <Outlet />;
 };
 
-// Componente Outlet helper
-import { Outlet } from 'react-router-dom';
-
 function App() {
   return (
     <Routes>
-      {/* Rotas públicas */}
+      {/* Públicas */}
+      <Route path="/" element={<HomePage />} />
+      <Route path="/cursos" element={<CatalogPage />} />
+      <Route path="/cursos/:id" element={<PublicCoursePage />} />
+      <Route path="/ajuda" element={<HelpPage />} />
+
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
 
-      {/* Rotas protegidas com Layout */}
+      {/* Protegidas */}
       <Route element={<ProtectedRoute />}>
         <Route path="/courses/:id/lessons/:lessonId" element={<LessonPlayerPage />} />
 
         <Route element={<Layout />}>
-          <Route path="/" element={<DashboardPage />} />
+          <Route path="/meus-cursos" element={<MyCoursesPage />} />
+          <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:id" element={<CourseDetailPage />} />
           <Route path="/courses/:id/edit" element={<CourseFormPage />} />

@@ -10,11 +10,13 @@ export const Footer = () => {
         <div className="footer-grid">
           <div>
             <Logo />
-            <p>Crie, organize e compartilhe cursos em vídeo com acompanhamento de progresso.</p>
+            <p>Aprendizado contínuo, no seu ritmo. Crie, organize e compartilhe cursos.</p>
           </div>
           <div className="footer-links">
-            <Link to="/">Visão geral</Link>
-            <Link to="/courses/new">Novo curso</Link>
+            <Link to="/">Início</Link>
+            <Link to="/cursos">Cursos</Link>
+            <Link to="/ajuda">Ajuda</Link>
+            <Link to="/login">Área do aluno</Link>
           </div>
         </div>
         <div className="copyright">

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { coursesService } from '../services/courses';
 import { lessonsService } from '../services/lessons';
+import { publicCoursesService } from '../services/publicCourses';
 import type { UploadProgressHandler } from '../services/lessons';
 import { progressService } from '../services/progress';
 import { authService } from '../services/auth';
@@ -10,6 +11,8 @@ import type { CourseFormData, LessonFormData } from '../types';
 export const queryKeys = {
   user: ['user'] as const,
   courses: ['courses'] as const,
+  publicCourses: ['publicCourses'] as const,
+  publicCourse: (id: string) => ['publicCourse', id] as const,
   course: (id: string) => ['course', id] as const,
   lessons: (courseId: string) => ['lessons', courseId] as const,
   lesson: (courseId: string, lessonId: string) => ['lesson', courseId, lessonId] as const,
@@ -41,6 +44,25 @@ export const useCourse = (id: string) =>
   useQuery({
     queryKey: queryKeys.course(id),
     queryFn: () => coursesService.get(id),
+    enabled: !!id,
+  });
+
+// Catálogo público
+export const usePublicCourses = (params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sort?: 'recent' | 'title';
+}) =>
+  useQuery({
+    queryKey: [...queryKeys.publicCourses, params],
+    queryFn: () => publicCoursesService.list(params),
+  });
+
+export const usePublicCourse = (id: string) =>
+  useQuery({
+    queryKey: queryKeys.publicCourse(id),
+    queryFn: () => publicCoursesService.get(id),
     enabled: !!id,
   });
 

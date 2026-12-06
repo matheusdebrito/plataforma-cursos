@@ -73,6 +73,35 @@ export interface CourseShare {
   sharedAt: string;
 }
 
+export interface PublicCourse {
+  id: string;
+  title: string;
+  description?: string;
+  thumbnailUrl?: string;
+  isPublic: boolean;
+  owner: {
+    id: string;
+    login: string;
+    name?: string;
+    avatarUrl?: string;
+  };
+  lessonsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicLesson {
+  id: string;
+  title: string;
+  description?: string;
+  durationSeconds?: number;
+  orderIndex: number;
+}
+
+export interface PublicCourseDetail extends PublicCourse {
+  lessons: PublicLesson[];
+}
+
 export interface CourseFormData {
   title: string;
   description?: string;

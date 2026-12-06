@@ -6,7 +6,6 @@ import {
   BookOpen,
   CheckCircle,
   FolderOpen,
-  Globe2,
   Play,
   Plus,
   Target,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useCourses } from '../hooks/useApi';
-import { Avatar, Badge, Spinner } from '../components/ui';
+import { Badge, Spinner } from '../components/ui';
 import { CourseCover } from '../components/courses';
 import type { Course } from '../types';
 import { formatRelativeTime } from '../utils';
@@ -103,9 +102,9 @@ export const DashboardPage = () => {
           <h1>Olá, {user?.name?.split(' ')[0] || user?.login}</h1>
           <p>Veja como está sua jornada de aprendizado.</p>
         </div>
-        <Link to="/courses/new" className="btn primary">
-          <Plus className="icon" />
-          Novo curso
+        <Link to="/cursos" className="btn secondary">
+          Explorar cursos
+          <ArrowRight className="icon" />
         </Link>
       </div>
 
@@ -115,7 +114,7 @@ export const DashboardPage = () => {
           <h2>{resumeCourse ? 'Continue de onde parou.' : 'Comece sua biblioteca.'}</h2>
           <p>
             {resumeCourse
-              ? 'Uma nova etapa está a uma aula de distância. Retome seu curso em andamento.'
+              ? 'Uma nova habilidade está a uma aula de distância.'
               : 'Crie seu primeiro curso, adicione aulas em vídeo e compartilhe com quem quiser.'}
           </p>
         </div>
@@ -191,10 +190,9 @@ export const DashboardPage = () => {
               <h2>Continue aprendendo</h2>
               <p>Seus cursos em andamento.</p>
             </div>
-            <span className="small">
-              {continueCourses.length}{' '}
-              {continueCourses.length === 1 ? 'curso em andamento' : 'cursos em andamento'}
-            </span>
+            <Link to="/meus-cursos" className="text-link">
+              Ver todos <ArrowRight className="icon" />
+            </Link>
           </div>
 
           <div className="stack">
@@ -220,7 +218,7 @@ export const DashboardPage = () => {
           <div className="section-heading">
             <div>
               <h2>Atividade recente</h2>
-              <p>Suas últimas movimentações.</p>
+              <p>Suas últimas conquistas.</p>
             </div>
           </div>
 
@@ -252,125 +250,14 @@ export const DashboardPage = () => {
                   ? `Você está em ${Math.round(goalCourse.progress.progressPercent)}% de ${goalCourse.title}. Continue de onde parou.`
                   : `Comece o curso ${goalCourse.title} e acompanhe sua evolução.`}
               </p>
-              <Link to={`/courses/${goalCourse.id}`} className="btn secondary block">
-                Ver curso
+              <Link to="/meus-cursos" className="btn secondary block">
+                Ver meus cursos
               </Link>
             </div>
           )}
         </section>
       </div>
-
-      <section className="app-section">
-        <div className="section-heading">
-          <div>
-            <h2>Meus cursos</h2>
-            <p>Conteúdos criados e administrados por você.</p>
-          </div>
-          <Link to="/courses/new" className="text-link">
-            Novo curso <ArrowRight className="icon" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="flex min-h-48 items-center justify-center">
-            <Spinner size="lg" />
-          </div>
-        ) : ownedCourses.length === 0 ? (
-          <div className="card empty">
-            <span className="stat-icon">
-              <FolderOpen className="icon" />
-            </span>
-            <h3>Crie seu primeiro curso</h3>
-            <p>Agrupe suas aulas em vídeo e monte uma experiência de aprendizado completa.</p>
-            <Link to="/courses/new" className="btn primary">
-              <Plus className="icon" />
-              Criar curso
-            </Link>
-          </div>
-        ) : (
-          <div className="three grid">
-            {ownedCourses.map((course) => (
-              <CourseCard key={course.id} course={course} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {sharedCourses.length > 0 && (
-        <section className="app-section">
-          <div className="section-heading">
-            <div>
-              <h2>Compartilhados comigo</h2>
-              <p>Cursos de outros criadores aos quais você tem acesso.</p>
-            </div>
-          </div>
-          <div className="three grid">
-            {sharedCourses.map((course) => (
-              <CourseCard key={course.id} course={course} />
-            ))}
-          </div>
-        </section>
-      )}
     </div>
-  );
-};
-
-const CourseCard = ({ course }: { course: Course }) => {
-  const progress = course.progress?.progressPercent ?? 0;
-  return (
-    <article className="card course">
-      <Link to={`/courses/${course.id}`} aria-label={`Ver ${course.title}`}>
-        <CourseCover title={course.title} thumbnailUrl={course.thumbnailUrl} />
-      </Link>
-      <div className="course-body">
-        <div className="flex flex-wrap gap-1.5">
-          {!course.isOwner && (
-            <Badge variant={course.permission === 'EDIT' ? 'warning' : 'secondary'}>
-              {course.permission === 'EDIT' ? 'Editor' : 'Aluno'}
-            </Badge>
-          )}
-          {course.isPublic && <Badge variant="outline">Público</Badge>}
-        </div>
-
-        <h3>
-          <Link to={`/courses/${course.id}`}>{course.title}</Link>
-        </h3>
-        <p>{course.description || 'Sem descrição.'}</p>
-
-        <div className="meta">
-          <span>
-            <Play className="icon" />
-            {course.lessonsCount} aulas
-          </span>
-          <span>
-            <Globe2 className="icon" />
-            {course.isPublic ? 'Público' : 'Privado'}
-          </span>
-        </div>
-
-        {progress > 0 && (
-          <div>
-            <div className="progress-row">
-              <span>Seu progresso</span>
-              <strong>{Math.round(progress)}%</strong>
-            </div>
-            <div className="progress">
-              <span style={{ width: `${progress}%` }} />
-            </div>
-          </div>
-        )}
-
-        <div className="card-bottom">
-          <small className="flex items-center gap-2">
-            <Avatar name={course.owner.name || course.owner.login} size="xs" />
-            {course.owner.name || course.owner.login}
-          </small>
-          <Link to={`/courses/${course.id}`} className="text-link">
-            {course.isOwner ? 'Gerenciar' : 'Ver curso'} <ArrowRight className="icon" />
-          </Link>
-        </div>
-      </div>
-    </article>
   );
 };
 

@@ -353,6 +353,38 @@ export const LessonPlayerPage = () => {
             <h3>Sobre esta aula</h3>
             <p>{lesson.description || 'Esta aula ainda não possui descrição.'}</p>
           </div>
+
+          <div
+            className="flex justify-between gap-2 border-t border-border"
+            style={{ paddingTop: 18 }}
+          >
+            <button
+              type="button"
+              className="btn secondary"
+              disabled={currentIndex <= 0}
+              onClick={() => {
+                if (currentIndex > 0) {
+                  navigate(`/courses/${courseId}/lessons/${lessons[currentIndex - 1].id}`);
+                }
+              }}
+            >
+              <ChevronLeft className="icon" />
+              Anterior
+            </button>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={currentIndex >= lessons.length - 1}
+              onClick={() => {
+                if (currentIndex < lessons.length - 1) {
+                  navigate(`/courses/${courseId}/lessons/${lessons[currentIndex + 1].id}`);
+                }
+              }}
+            >
+              Próxima aula
+              <ChevronRight className="icon" />
+            </button>
+          </div>
         </section>
 
         <aside className="lesson-side">

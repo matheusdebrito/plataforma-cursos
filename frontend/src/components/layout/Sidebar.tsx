@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Home, LogOut, Plus } from 'lucide-react';
+import { BookOpen, Compass, Home, LogOut, Plus, UserRound } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Avatar } from '../ui/Avatar';
 import { Logo } from './Logo';
@@ -48,9 +48,31 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             <Home className="icon" />
             <span>Visão geral</span>
           </NavLink>
+          <NavLink to="/meus-cursos" onClick={onClose} className={navClass}>
+            <BookOpen className="icon" />
+            <span>Meus cursos</span>
+          </NavLink>
+          <NavLink to="/cursos" onClick={onClose} className={navClass}>
+            <Compass className="icon" />
+            <span>Explorar cursos</span>
+          </NavLink>
           <NavLink to="/courses/new" onClick={onClose} className={navClass}>
             <Plus className="icon" />
             <span>Novo curso</span>
+          </NavLink>
+          <NavLink to="/perfil" onClick={onClose} className={navClass}>
+            <UserRound className="icon" />
+            <span>Meu perfil</span>
+          </NavLink>
+        </nav>
+
+        <div className="side-label" style={{ marginTop: 24 }}>
+          Outros
+        </div>
+        <nav className="side-links" aria-label="Outros links">
+          <NavLink to="/ajuda" onClick={onClose} className={navClass}>
+            <Compass className="icon" />
+            <span>Central de ajuda</span>
           </NavLink>
         </nav>
 

@@ -56,6 +56,15 @@ export const listCoursesSchema = z.object({
   }),
 });
 
+export const listPublicCoursesSchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().positive().default(1),
+    limit: z.coerce.number().int().positive().max(50).default(12),
+    search: z.string().optional(),
+    sort: z.enum(['recent', 'title']).default('recent'),
+  }),
+});
+
 export type CreateCourseDTO = z.infer<typeof createCourseSchema>['body'];
 export type UpdateCourseDTO = z.infer<typeof updateCourseSchema>['body'];
 export type ShareCourseDTO = z.infer<typeof shareCourseSchema>['body'];

@@ -172,6 +172,8 @@ Busca até 10 usuários por login ou nome. O termo `q` deve ter entre 2 e 100 ca
 
 | Método | Endpoint | Auth | Descrição |
 |--------|----------|------|-----------|
+| `GET` | `/courses/public` | ❌ | Catálogo público (somente cursos `isPublic`) |
+| `GET` | `/courses/public/:id` | ❌ | Detalhe público + currículo (sem URLs de vídeo) |
 | `GET` | `/courses` | ✅ | Listar cursos (meus + compartilhados) |
 | `POST` | `/courses` | ✅ | Criar curso |
 | `GET` | `/courses/:id` | ✅ | Detalhes do curso + aulas |
@@ -180,6 +182,20 @@ Busca até 10 usuários por login ou nome. O termo `q` deve ter entre 2 e 100 ca
 | `POST` | `/courses/:id/share` | ✅ | Compartilhar curso |
 | `DELETE` | `/courses/:id/share/:userId` | ✅ | Remover compartilhamento |
 | `GET` | `/courses/:id/shares` | ✅ | Listar compartilhamentos |
+
+#### GET /courses/public
+```bash
+# Catálogo público (somente cursos isPublic)
+GET /courses/public?page=1&limit=12&search=typescript&sort=recent
+```
+Retorna `data` com os cursos públicos e `meta` de paginação. Não exige autenticação.
+
+#### GET /courses/public/:id
+```bash
+# Detalhe público (metadados + currículo, sem URLs de vídeo)
+GET /courses/public/uuid
+```
+Retorna 404 se o curso não existir ou não for público.
 
 #### GET /courses
 ```bash

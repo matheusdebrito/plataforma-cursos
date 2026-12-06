@@ -11,6 +11,10 @@ interface HeaderProps {
 
 const getPageTitle = (pathname: string): string => {
   if (pathname === '/') return 'Visão geral';
+  if (pathname === '/meus-cursos') return 'Meus cursos';
+  if (pathname === '/perfil') return 'Meu perfil';
+  if (pathname === '/cursos') return 'Explorar cursos';
+  if (pathname === '/ajuda') return 'Central de ajuda';
   if (pathname === '/courses/new') return 'Novo curso';
   if (/^\/courses\/[^/]+\/lessons\/[^/]+$/.test(pathname)) return 'Aula';
   if (/^\/courses\/[^/]+\/lessons$/.test(pathname)) return 'Gerenciar aulas';

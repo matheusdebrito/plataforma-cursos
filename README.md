@@ -17,6 +17,8 @@ Sistema web para criação e gerenciamento de cursos online com aulas em vídeo,
 ## Funcionalidades
 
 - Autenticação com rotação de refresh token e detecção de reuso
+- Catálogo público de cursos, landing, detalhe público e central de ajuda
+- Área do aluno com dashboard, meus cursos e perfil (dados + senha)
 - CRUD de cursos (thumbnail, público/privado)
 - CRUD de aulas com upload de vídeo (sem limite de tamanho) e reordenação
 - Compartilhamento de cursos com permissão VIEW/EDIT
