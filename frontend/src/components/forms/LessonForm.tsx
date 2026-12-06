@@ -68,7 +68,6 @@ export const LessonForm = ({
 
   const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
   const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov'];
-  const MAX_VIDEO_SIZE = 500 * 1024 * 1024;
 
   // Alguns navegadores/SOs não informam o MIME do arquivo; nesses casos usamos a extensão
   const normalizeVideoFile = (file: File): File => {
@@ -101,13 +100,6 @@ export const LessonForm = ({
         ...prev,
         video: 'Formato não suportado. Use MP4, WebM ou MOV',
       }));
-      return;
-    }
-
-    if (file.size > MAX_VIDEO_SIZE) {
-      setVideoFile(null);
-      setVideoPreview(null);
-      setErrors((prev) => ({ ...prev, video: 'O vídeo deve ter no máximo 500MB' }));
       return;
     }
 
@@ -295,7 +287,7 @@ export const LessonForm = ({
                     ? 'Clique para alterar'
                     : 'Clique ou arraste um vídeo'}
               </span>
-              <span className="small mt-1">MP4, WebM, MOV · máx. 500MB</span>
+              <span className="small mt-1">MP4, WebM ou MOV · sem limite de tamanho</span>
               <input
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime"

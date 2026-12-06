@@ -408,7 +408,7 @@ docs(api): update endpoints for lesson progress tracking
 | Hot reload não funciona | Verificar volumes no docker-compose.yml |
 | CORS error | Verificar `FRONTEND_URL` no backend |
 | Refresh token não funciona | Verificar cookie httpOnly, sameSite, secure |
-| Upload falha arquivo grande | Verificar `client_max_body_size` no Nginx + `MAX_FILE_SIZE` no backend |
+| Upload falha arquivo grande | Verificar `client_max_body_size` no Nginx |
 | Tema não persiste | Verificar script anti-FOUC no index.html |
 | Build falha no Docker | Verificar multi-stage, .dockerignore, cache |
 

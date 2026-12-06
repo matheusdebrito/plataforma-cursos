@@ -14,20 +14,25 @@ const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFil
   }
 };
 
-const createUpload = (maxSize: number) =>
+/**
+ * Cria o middleware de upload. Quando `maxSize` não é informado, o arquivo
+ * não possui limite de tamanho (vídeos); imagens continuam com seus limites.
+ */
+const createUpload = (maxSize?: number) =>
   multer({
     storage: multer.memoryStorage(), // Buffer em memória para storage abstraction
     fileFilter,
     limits: {
-      fileSize: maxSize,
+      ...(maxSize !== undefined ? { fileSize: maxSize } : {}),
       files: 1,
     },
   });
 
-// Middlewares específicos por tipo de arquivo
-export const uploadVideo = createUpload(MAX_FILE_SIZES.VIDEO).single('video');
+// Vídeo sem limite de tamanho
+export const uploadVideo = createUpload().single('video');
+// Imagens mantêm seus limites
 export const uploadThumbnail = createUpload(MAX_FILE_SIZES.IMAGE).single('thumbnail');
 export const uploadAvatar = createUpload(MAX_FILE_SIZES.AVATAR).single('avatar');
 
-// Compatibilidade (deprecated): upload genérico com limite de vídeo
-export const upload = createUpload(MAX_FILE_SIZES.VIDEO);
+// Compatibilidade (deprecated): upload genérico de vídeo sem limite
+export const upload = createUpload();

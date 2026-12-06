@@ -376,7 +376,6 @@ export class LessonService {
 import multer from 'multer';
 import { AppError } from '../utils/helpers';
 
-const MAX_FILE_SIZE = parseInt(process.env.MAX_FILE_SIZE || '524288000'); // 500MB
 const ALLOWED_VIDEO_TYPES = (process.env.ALLOWED_VIDEO_TYPES || 'video/mp4,video/webm,video/quicktime').split(',');
 const ALLOWED_IMAGE_TYPES = (process.env.ALLOWED_IMAGE_TYPES || 'image/jpeg,image/png,image/webp').split(',');
 
@@ -393,7 +392,6 @@ export const upload = multer({
   storage: multer.memoryStorage(), // Buffer em memória para storage abstraction
   fileFilter,
   limits: {
-    fileSize: MAX_FILE_SIZE,
     files: 1,
   },
 });
@@ -495,7 +493,6 @@ export const streamVideo = async (req: Request, res: Response, videoKey: string)
 STORAGE_TYPE=local
 UPLOAD_DIR=./uploads
 STORAGE_PUBLIC_URL=http://localhost:3001/uploads
-MAX_FILE_SIZE=524288000
 ```
 
 ### Produção Local (.env.production)

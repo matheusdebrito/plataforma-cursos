@@ -54,7 +54,6 @@ export const ALLOWED_IMAGE_TYPES = [
 ] as const;
 
 export const MAX_FILE_SIZES = {
-  VIDEO: 500 * 1024 * 1024, // 500MB
   IMAGE: 5 * 1024 * 1024, // 5MB
   AVATAR: 2 * 1024 * 1024, // 2MB
 } as const;

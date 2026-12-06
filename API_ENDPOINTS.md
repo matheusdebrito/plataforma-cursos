@@ -525,7 +525,7 @@ video: [file] (opcional)
 
 | Tipo | MIME Types | Tamanho Máximo |
 |------|------------|----------------|
-| **Vídeo** | `video/mp4`, `video/webm`, `video/quicktime` | 500MB |
+| **Vídeo** | `video/mp4`, `video/webm`, `video/quicktime` | Sem limite |
 | **Imagem** | `image/jpeg`, `image/png`, `image/webp` | 5MB |
 
 ### Headers de Upload

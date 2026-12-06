@@ -302,7 +302,7 @@ CMD ["nginx", "-g", "daemon off;"]
 | Interfaces | PascalCase + I prefixo opcional | `IStorageProvider` |
 | Types | PascalCase | `UserResponse` |
 | Funções/Variáveis | camelCase | `getUserById` |
-| Constantes | UPPER_SNAKE_CASE | `MAX_FILE_SIZE` |
+| Constantes | UPPER_SNAKE_CASE | `MAX_FILE_SIZES` |
 | Enums | PascalCase singular | `Role` |
 
 ### Git Commits (Conventional Commits)

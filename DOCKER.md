@@ -81,7 +81,6 @@ services:
       STORAGE_TYPE: local
       UPLOAD_DIR: /app/uploads
       STORAGE_PUBLIC_URL: http://localhost:3001/uploads
-      MAX_FILE_SIZE: 524288000
       FRONTEND_URL: http://localhost:5173
       RATE_LIMIT_WINDOW_MS: 900000
       RATE_LIMIT_MAX_REQUESTS: 100
@@ -438,7 +437,6 @@ services:
       STORAGE_TYPE: ${STORAGE_TYPE:-local}
       UPLOAD_DIR: /app/uploads
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL}
-      MAX_FILE_SIZE: 524288000
       FRONTEND_URL: ${FRONTEND_URL}
       # S3 (se aplicável)
       S3_ENDPOINT: ${S3_ENDPOINT}

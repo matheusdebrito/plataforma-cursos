@@ -18,7 +18,7 @@ Sistema web para criação e gerenciamento de cursos online com aulas em vídeo,
 
 - Autenticação com rotação de refresh token e detecção de reuso
 - CRUD de cursos (thumbnail, público/privado)
-- CRUD de aulas com upload de vídeo (até 500MB) e reordenação
+- CRUD de aulas com upload de vídeo (sem limite de tamanho) e reordenação
 - Compartilhamento de cursos com permissão VIEW/EDIT
 - Progresso: posição do vídeo, aula concluída e percentual do curso
 - Tema light/dark, layout responsivo

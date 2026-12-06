@@ -110,7 +110,6 @@ services:
       STORAGE_TYPE: ${STORAGE_TYPE:-local}
       UPLOAD_DIR: /app/uploads
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL}
-      MAX_FILE_SIZE: 524288000
       FRONTEND_URL: ${FRONTEND_URL}
       RATE_LIMIT_WINDOW_MS: 900000
       RATE_LIMIT_MAX_REQUESTS: 200
@@ -581,8 +580,8 @@ docker-compose -f docker-compose.prod.yml logs nginx
 # Verificar client_max_body_size no nginx
 grep client_max_body_size /opt/plataforma-cursos/nginx/prod.conf
 
-# Verificar MAX_FILE_SIZE no backend
-docker-compose -f docker-compose.prod.yml exec backend env | grep MAX_FILE_SIZE
+# Uploads de vídeo não têm limite de tamanho; confirme o Nginx
+docker-compose -f docker-compose.prod.yml exec frontend nginx -T | grep client_max_body_size
 ```
 
 ---

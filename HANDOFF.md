@@ -12,7 +12,7 @@
 ### Funcionalidades Principais
 - **Autenticação**: JWT (access token 15min em memória + refresh token 7d em cookie httpOnly)
 - **Cursos**: CRUD completo, thumbnail, público/privado
-- **Aulas**: CRUD dentro de cursos, upload de vídeo (até 500MB), reordenação
+- **Aulas**: CRUD dentro de cursos, upload de vídeo (sem limite de tamanho), reordenação
 - **Compartilhamento**: Cursos compartilhados com permissões VIEW/EDIT
 - **Progresso do Usuário**: aula concluída, posição do vídeo (resume) e percentual do curso
 - **Temas**: Light/Dark com persistência no localStorage (somente o tema; nunca tokens)
@@ -128,7 +128,7 @@ Catálogo público com filtros, landing com categorias, certificados, perfil, ce
 - Auth: register, login, refresh (rotation + reuse detection), logout, logout-everywhere, me, change password, update profile
 - Users: profile + stats + busca de usuários para compartilhamento
 - Courses: CRUD, thumbnail, público/privado, share/unshare (VIEW/EDIT)
-- Lessons: CRUD, upload de vídeo (500MB), reorder
+- Lessons: CRUD, upload de vídeo (sem limite de tamanho), reorder
 - Progress: posição do vídeo, completar/descompletar, recálculo do curso
 - Storage abstraction: Local (dev) / S3/MinIO (prod)
 - Prisma: User, Course, Lesson, CourseShare, LessonProgress, CourseProgress, RefreshToken
@@ -167,6 +167,7 @@ Catálogo público com filtros, landing com categorias, certificados, perfil, ce
 | Storybook | Dependência instalada | Sem `.storybook/` e sem stories |
 | `as any` remanescente | Parcial | Controllers de courses/lessons/progress/shares/users e storage ainda usam `(req as any)` |
 | Rate limit global | ⚠️ | Limite de 100 req/15min é baixo para sessões que salvam progresso continuamente; pode retornar 429 em uso intenso |
+| Upload de vídeo sem limite | ⚠️ | Sem bloqueio de tamanho (frontend, multer e Nginx). O upload usa memória (`multer.memoryStorage`); arquivos muito grandes podem consumir RAM — avaliar streaming para disco/S3. |
 
 ---
 
