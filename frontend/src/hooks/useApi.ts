@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { coursesService } from '../services/courses';
 import { lessonsService } from '../services/lessons';
+import { publicCoursesService } from '../services/publicCourses';
+import type { UploadProgressHandler } from '../services/lessons';
 import { progressService } from '../services/progress';
 import { authService } from '../services/auth';
 import type { CourseFormData, LessonFormData } from '../types';
@@ -9,6 +11,8 @@ import type { CourseFormData, LessonFormData } from '../types';
 export const queryKeys = {
   user: ['user'] as const,
   courses: ['courses'] as const,
+  publicCourses: ['publicCourses'] as const,
+  publicCourse: (id: string) => ['publicCourse', id] as const,
   course: (id: string) => ['course', id] as const,
   lessons: (courseId: string) => ['lessons', courseId] as const,
   lesson: (courseId: string, lessonId: string) => ['lesson', courseId, lessonId] as const,
@@ -40,6 +44,25 @@ export const useCourse = (id: string) =>
   useQuery({
     queryKey: queryKeys.course(id),
     queryFn: () => coursesService.get(id),
+    enabled: !!id,
+  });
+
+// Catálogo público
+export const usePublicCourses = (params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sort?: 'recent' | 'title';
+}) =>
+  useQuery({
+    queryKey: [...queryKeys.publicCourses, params],
+    queryFn: () => publicCoursesService.list(params),
+  });
+
+export const usePublicCourse = (id: string) =>
+  useQuery({
+    queryKey: queryKeys.publicCourse(id),
+    queryFn: () => publicCoursesService.get(id),
     enabled: !!id,
   });
 
@@ -127,7 +150,13 @@ export const useLesson = (courseId: string, lessonId: string) =>
 export const useCreateLesson = (courseId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: LessonFormData) => lessonsService.create(courseId, data),
+    mutationFn: ({
+      data,
+      onProgress,
+    }: {
+      data: LessonFormData;
+      onProgress?: UploadProgressHandler;
+    }) => lessonsService.create(courseId, data, onProgress),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
   });
 };
@@ -135,8 +164,15 @@ export const useCreateLesson = (courseId: string) => {
 export const useUpdateLesson = (courseId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ lessonId, data }: { lessonId: string; data: Partial<LessonFormData> }) =>
-      lessonsService.update(courseId, lessonId, data),
+    mutationFn: ({
+      lessonId,
+      data,
+      onProgress,
+    }: {
+      lessonId: string;
+      data: Partial<LessonFormData>;
+      onProgress?: UploadProgressHandler;
+    }) => lessonsService.update(courseId, lessonId, data, onProgress),
     onSuccess: (_, { lessonId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) });
       qc.invalidateQueries({ queryKey: queryKeys.lesson(courseId, lessonId) });
@@ -188,6 +224,9 @@ export const useCompleteLesson = () => {
     onSuccess: (_, lessonId) => {
       qc.invalidateQueries({ queryKey: ['courseProgress'] });
       qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+      qc.invalidateQueries({ queryKey: ['lesson'] });
+      qc.invalidateQueries({ queryKey: ['course'] });
+      qc.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 };
@@ -199,6 +238,9 @@ export const useUncompleteLesson = () => {
     onSuccess: (_, lessonId) => {
       qc.invalidateQueries({ queryKey: ['courseProgress'] });
       qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+      qc.invalidateQueries({ queryKey: ['lesson'] });
+      qc.invalidateQueries({ queryKey: ['course'] });
+      qc.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 };

@@ -290,9 +290,9 @@ export const api = axios.create({
   withCredentials: true, // Importante para cookies httpOnly (refresh token)
 });
 
-// Request interceptor - injeta access token
+// Request interceptor - injeta access token (tokenStore mantém apenas em memória)
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
+  const token = tokenStore.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -325,17 +325,16 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const { data } = await api.post('/auth/refresh');
-        const { accessToken } = data;
-        localStorage.setItem('accessToken', accessToken);
-        api.defaults.headers.Authorization = `Bearer ${accessToken}`;
+        const { data } = await api.get('/auth/refresh');
+        const { accessToken } = data.data;
+        tokenStore.set(accessToken);
         processQueue(null, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
         // Redireciona para login
         if (window.location.pathname !== '/login') {
-          localStorage.removeItem('accessToken');
+          tokenStore.clear();
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);
@@ -750,7 +749,7 @@ describe('useAuth', () => {
 
     expect(result.current.user?.login).toBe('test');
     expect(result.current.isAuthenticated).toBe(true);
-    expect(localStorage.getItem('accessToken')).toBe('token-123');
+    expect(tokenStore.get()).toBe('token-123');
   });
 });
 ```

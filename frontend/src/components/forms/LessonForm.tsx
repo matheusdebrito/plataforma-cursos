@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Loader2, Video, X, FileVideo } from 'lucide-react';
+import { Video, X, FileVideo } from 'lucide-react';
 import { useCreateLesson, useUpdateLesson } from '../../hooks/useApi';
 import { Button, Input, Textarea } from '../ui';
 import { clsx } from 'clsx';
@@ -34,6 +34,7 @@ export const LessonForm = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     setFormData({
@@ -65,23 +66,69 @@ export const LessonForm = ({
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
-      if (!allowedTypes.includes(file.type)) {
-        setErrors((prev) => ({ ...prev, video: 'Formato não suportado. Use MP4, WebM ou MOV' }));
-        return;
-      }
-      if (file.size > 500 * 1024 * 1024) {
-        setErrors((prev) => ({ ...prev, video: 'O vídeo deve ter no máximo 500MB' }));
-        return;
-      }
-      setVideoFile(file);
-      setVideoPreview(URL.createObjectURL(file));
-      setUploadProgress(0);
-      setErrors((prev) => ({ ...prev, video: '' }));
+  const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+  const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov'];
+
+  // Alguns navegadores/SOs não informam o MIME do arquivo; nesses casos usamos a extensão
+  const normalizeVideoFile = (file: File): File => {
+    if (file.type) return file;
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const mimeType =
+      extension === 'mp4'
+        ? 'video/mp4'
+        : extension === 'webm'
+          ? 'video/webm'
+          : extension === 'mov'
+            ? 'video/quicktime'
+            : '';
+    return mimeType ? new File([file], file.name, { type: mimeType }) : file;
+  };
+
+  const applyVideoFile = (rawFile?: File) => {
+    if (!rawFile) return;
+
+    const file = normalizeVideoFile(rawFile);
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const hasAllowedType =
+      ALLOWED_VIDEO_TYPES.includes(file.type) ||
+      (file.type === '' && ALLOWED_VIDEO_EXTENSIONS.includes(extension));
+
+    if (!hasAllowedType) {
+      setVideoFile(null);
+      setVideoPreview(null);
+      setErrors((prev) => ({
+        ...prev,
+        video: 'Formato não suportado. Use MP4, WebM ou MOV',
+      }));
+      return;
     }
+
+    setVideoFile(file);
+    setVideoPreview(URL.createObjectURL(file));
+    setUploadProgress(0);
+    setErrors((prev) => ({ ...prev, video: '' }));
+  };
+
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    applyVideoFile(e.target.files?.[0]);
+    // Permite selecionar o mesmo arquivo novamente após um erro
+    e.target.value = '';
+  };
+
+  const handleVideoDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleVideoDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleVideoDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    applyVideoFile(e.dataTransfer.files?.[0]);
   };
 
   const removeVideo = () => {
@@ -114,9 +161,13 @@ export const LessonForm = ({
       };
 
       if (isEditing && initialData) {
-        await updateLesson.mutateAsync({ lessonId: initialData.id, data: payload });
+        await updateLesson.mutateAsync({
+          lessonId: initialData.id,
+          data: payload,
+          onProgress: setUploadProgress,
+        });
       } else {
-        await createLesson.mutateAsync(payload);
+        await createLesson.mutateAsync({ data: payload, onProgress: setUploadProgress });
       }
       onSubmit?.();
     } catch (err: unknown) {
@@ -141,14 +192,11 @@ export const LessonForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} noValidate>
       {errors.form && (
-        <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
-          role="alert"
-        >
+        <p className="field-error mb-4" role="alert">
           {errors.form}
-        </div>
+        </p>
       )}
 
       <Input
@@ -173,13 +221,13 @@ export const LessonForm = ({
         fullWidth
       />
 
-      <div>
-        <label className="mb-2 block text-sm font-medium text-text-secondary">Ordem da Aula</label>
+      <div className="field">
+        <label htmlFor="lesson-order">Ordem da aula</label>
         <select
+          id="lesson-order"
           name="orderIndex"
           value={formData.orderIndex}
           onChange={handleChange}
-          className="w-full rounded-lg border border-border bg-bg-primary px-4 py-2.5 text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
         >
           {[...Array(50)].map((_, i) => (
             <option key={i} value={i}>
@@ -190,8 +238,8 @@ export const LessonForm = ({
       </div>
 
       {/* Video Upload */}
-      <div className="space-y-3">
-        <label className="block text-sm font-medium text-text-secondary">Vídeo da Aula</label>
+      <div className="field">
+        <label htmlFor="video-upload">Vídeo da aula</label>
 
         <div className="flex flex-col gap-4 md:flex-row">
           {/* Preview */}
@@ -206,7 +254,7 @@ export const LessonForm = ({
                 <button
                   type="button"
                   onClick={removeVideo}
-                  className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white transition-colors hover:bg-black/70"
+                  className="icon-button absolute right-1 top-1"
                   aria-label="Remover vídeo"
                 >
                   <X className="h-4 w-4" />
@@ -215,7 +263,7 @@ export const LessonForm = ({
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-2">
                 <FileVideo className="h-10 w-10 text-text-muted" />
-                <span className="text-sm text-text-muted">Sem vídeo</span>
+                <span className="small">Sem vídeo</span>
               </div>
             )}
           </div>
@@ -223,18 +271,23 @@ export const LessonForm = ({
           {/* Upload */}
           <div className="flex-1">
             <label
+              onDragOver={handleVideoDragOver}
+              onDragLeave={handleVideoDragLeave}
+              onDrop={handleVideoDrop}
               className={clsx(
                 'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-4 transition-colors',
-                videoFile || existingVideo
-                  ? 'border-border'
-                  : 'border-primary/50 hover:bg-primary-light/50 hover:border-primary'
+                isDragging ? 'border-primary bg-primary-light' : 'border-border hover:bg-bg-primary'
               )}
             >
-              <Video className="mb-2 h-10 w-10 text-text-muted" />
-              <span className="text-sm text-text-secondary">
-                {videoFile || existingVideo ? 'Clique para alterar' : 'Clique ou arraste um vídeo'}
+              <Video className="mb-2 h-8 w-8 text-text-muted" />
+              <span className="text-[13px] font-semibold">
+                {isDragging
+                  ? 'Solte o vídeo aqui'
+                  : videoFile || existingVideo
+                    ? 'Clique para alterar'
+                    : 'Clique ou arraste um vídeo'}
               </span>
-              <p className="mt-1 text-xs text-text-muted">MP4, WebM, MOV • Máx. 500MB</p>
+              <span className="small mt-1">MP4, WebM ou MOV · sem limite de tamanho</span>
               <input
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime"
@@ -244,18 +297,21 @@ export const LessonForm = ({
               />
             </label>
 
+            {errors.video && (
+              <p className="field-error mt-2" role="alert">
+                {errors.video}
+              </p>
+            )}
+
             {/* Progress Bar */}
-            {uploadProgress > 0 && (
+            {((isLoading && Boolean(videoFile)) || uploadProgress > 0) && (
               <div className="mt-3 w-full">
-                <div className="mb-1 flex justify-between text-xs text-text-muted">
+                <div className="progress-row">
                   <span>Enviando vídeo...</span>
-                  <span>{Math.round(uploadProgress)}%</span>
+                  <strong>{Math.round(uploadProgress)}%</strong>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-bg-tertiary">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-300"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
+                <div className="progress">
+                  <span style={{ width: `${uploadProgress}%` }} />
                 </div>
               </div>
             )}
@@ -263,30 +319,12 @@ export const LessonForm = ({
         </div>
       </div>
 
-      {errors.form && (
-        <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
-          role="alert"
-        >
-          {errors.form}
-        </div>
-      )}
-
-      <div className="flex justify-end gap-3 pt-4">
+      <div className="modal-actions" style={{ marginTop: 20 }}>
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" loading={isLoading}>
-          {isLoading ? (
-            <>
-              <Loader2 className="h-5 w-5" />
-              Salvando...
-            </>
-          ) : isEditing ? (
-            'Atualizar Aula'
-          ) : (
-            'Criar Aula'
-          )}
+          {isEditing ? 'Salvar alterações' : 'Criar aula'}
         </Button>
       </div>
     </form>

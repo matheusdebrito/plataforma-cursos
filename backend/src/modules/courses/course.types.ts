@@ -62,3 +62,10 @@ export interface CourseListQuery {
   shared?: boolean;
   isPublic?: boolean;
 }
+
+export interface PublicCourseListQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sort?: 'recent' | 'title';
+}

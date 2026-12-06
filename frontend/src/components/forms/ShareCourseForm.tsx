@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, UserPlus, X, Search, Users } from 'lucide-react';
+import { Loader2, Search, UserPlus, Users, X } from 'lucide-react';
 import {
   useShareCourse,
   useCourseShares,
   useSearchUsers,
   useUnshareCourse,
 } from '../../hooks/useApi';
-import { Button, Input } from '../ui';
-import { clsx } from 'clsx';
+import { Avatar, Button } from '../ui';
 
 interface ShareUser {
   id: string;
@@ -26,11 +25,7 @@ export const ShareCourseForm = () => {
   const { data: sharesData = [], isLoading: isLoadingShares } = useCourseShares(id || '');
   const { data: searchResults, isLoading: isSearching } = useSearchUsers(debouncedQuery);
   const [shares, setShares] = useState<
-    Array<{
-      userId: string;
-      user: ShareUser;
-      permission: 'VIEW' | 'EDIT';
-    }>
+    Array<{ userId: string; user: ShareUser; permission: 'VIEW' | 'EDIT' }>
   >([]);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedPermission, setSelectedPermission] = useState<'VIEW' | 'EDIT'>('VIEW');
@@ -47,34 +42,25 @@ export const ShareCourseForm = () => {
     );
   }, [sharesData]);
 
-  // Debounce search
   useEffect(() => {
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-    }, 300);
+    searchTimeoutRef.current = setTimeout(() => setDebouncedQuery(searchQuery), 300);
     return () => {
       if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     };
   }, [searchQuery]);
 
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
-  };
-
   const handleShare = async () => {
     if (!debouncedQuery.trim() || !id) return;
 
     const user = searchResults?.find(
-      (u) => u.login === debouncedQuery.trim() || u.id === debouncedQuery.trim()
+      (item) => item.login === debouncedQuery.trim() || item.id === debouncedQuery.trim()
     );
     if (!user) {
       setError('Usuário não encontrado');
       return;
     }
-
-    // Verifica se já está compartilhado
-    if (shares.some((s) => s.userId === user.id)) {
+    if (shares.some((item) => item.userId === user.id)) {
       setError('Este usuário já tem acesso ao curso');
       return;
     }
@@ -87,18 +73,14 @@ export const ShareCourseForm = () => {
         ...prev,
         {
           userId: user.id,
-          user: {
-            id: user.id,
-            login: user.login,
-            name: user.name,
-            avatarUrl: user.avatarUrl,
-          },
+          user: { id: user.id, login: user.login, name: user.name, avatarUrl: user.avatarUrl },
           permission: selectedPermission,
         },
       ]);
       setSearchQuery('');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Erro ao compartilhar');
+    } catch (caught: unknown) {
+      const failure = caught as { response?: { data?: { error?: string } } };
+      setError(failure.response?.data?.error || 'Erro ao compartilhar');
     } finally {
       setIsLoading(false);
     }
@@ -108,7 +90,7 @@ export const ShareCourseForm = () => {
     if (!id) return;
     try {
       await unshareCourse.mutateAsync({ id, userId });
-      setShares((prev) => prev.filter((s) => s.userId !== userId));
+      setShares((prev) => prev.filter((item) => item.userId !== userId));
     } catch (err) {
       console.error('Erro ao remover compartilhamento:', err);
     }
@@ -132,37 +114,31 @@ export const ShareCourseForm = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-text-primary">Compartilhar Curso</h2>
-          <p className="text-sm text-text-muted">Gerencie quem tem acesso a este curso</p>
-        </div>
-      </div>
+    <div className="stack">
+      <section className="card card-pad">
+        <h3 style={{ marginBottom: 6 }}>Adicionar usuário</h3>
+        <p className="small" style={{ marginBottom: 16 }}>
+          Busque pelo login exato e escolha a permissão de acesso.
+        </p>
 
-      {/* Add Share */}
-      <div className="space-y-4 rounded-xl bg-bg-secondary p-6">
-        <h3 className="font-medium text-text-primary">Adicionar Usuário</h3>
-
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" />
-            <Input
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="searchbox flex-1">
+            <Search className="icon" />
+            <span className="sr-only">Buscar usuário</span>
+            <input
               placeholder="Buscar usuário por login ou nome..."
               value={searchQuery}
-              onChange={handleSearch}
-              fullWidth
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Buscar usuário por login ou nome"
             />
-            {isSearching && (
-              <Loader2 className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-primary" />
-            )}
-          </div>
+            {isSearching && <Loader2 className="h-4 w-4 animate-spin" />}
+          </label>
 
           <select
+            className="select"
             value={selectedPermission}
             onChange={(e) => setSelectedPermission(e.target.value as 'VIEW' | 'EDIT')}
-            className="rounded-lg border border-border bg-bg-primary px-4 py-2.5 text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+            aria-label="Permissão"
           >
             <option value="VIEW">Visualizar</option>
             <option value="EDIT">Editar</option>
@@ -172,101 +148,108 @@ export const ShareCourseForm = () => {
             onClick={handleShare}
             loading={isLoading}
             disabled={!debouncedQuery.trim() || isLoading}
+            leftIcon={<UserPlus className="icon" />}
+            className="sm:flex-none"
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-5 w-5" />
-                Compartilhando...
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-5 w-5" />
-                Compartilhar
-              </>
-            )}
+            Compartilhar
           </Button>
         </div>
 
         {error && (
-          <p className="flex items-center gap-1 text-sm text-error">
-            <X className="h-4 w-4" />
+          <p className="field-error mt-3" role="alert">
             {error}
           </p>
         )}
-      </div>
+      </section>
 
-      {/* Current Shares */}
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-medium text-text-primary">Usuários com Acesso ({shares.length})</h3>
+      <section>
+        <div className="section-heading">
+          <div>
+            <h2>Usuários com acesso</h2>
+            <p>
+              {shares.length} {shares.length === 1 ? 'pessoa' : 'pessoas'} neste curso
+            </p>
+          </div>
         </div>
 
         {isLoadingShares ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <div className="flex justify-center py-10">
+            <Loader2 className="h-6 w-6 animate-spin" />
           </div>
         ) : shares.length === 0 ? (
-          <div className="py-8 text-center text-text-muted">
-            <Users className="mx-auto mb-3 h-12 w-12 text-border" />
-            <p className="text-sm">Nenhum usuário compartilhado ainda</p>
-            <p className="text-xs">Adicione usuários acima para dar acesso ao curso</p>
+          <div className="card empty">
+            <span className="stat-icon">
+              <Users className="icon" />
+            </span>
+            <h3>Nenhum usuário compartilhado</h3>
+            <p>Adicione usuários acima para dar acesso ao curso.</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {shares.map((share) => (
-              <div
-                key={share.userId}
-                className="flex items-center justify-between rounded-lg border border-border bg-bg-secondary p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <span
-                      className={clsx(
-                        'flex h-10 w-10 items-center justify-center rounded-full text-base font-medium',
-                        share.user.avatarUrl ? '' : 'bg-bg-tertiary text-text-muted'
-                      )}
-                      style={
-                        share.user.avatarUrl
-                          ? { backgroundImage: `url(${share.user.avatarUrl})` }
-                          : {}
-                      }
-                    >
-                      {!share.user.avatarUrl && share.user.name?.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="font-medium text-text-primary">
-                      {share.user.name || share.user.login}
-                    </p>
-                    <p className="text-xs text-text-muted">@{share.user.login}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <select
-                    value={share.permission}
-                    onChange={(e) =>
-                      handlePermissionChange(share.userId, e.target.value as 'VIEW' | 'EDIT')
-                    }
-                    className="rounded-lg border border-border bg-bg-primary px-3 py-1.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  >
-                    <option value="VIEW">Visualizar</option>
-                    <option value="EDIT">Editar</option>
-                  </select>
-
-                  <button
-                    onClick={() => handleUnshare(share.userId)}
-                    className="rounded-lg p-2 text-text-muted transition-colors hover:bg-error-light hover:text-error"
-                    aria-label="Remover acesso"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+          <div className="card table-card">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Usuário</th>
+                    <th>Permissão</th>
+                    <th style={{ textAlign: 'right' }}>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shares.map((share) => (
+                    <tr key={share.userId}>
+                      <td>
+                        <div className="person">
+                          <Avatar
+                            src={share.user.avatarUrl}
+                            name={share.user.name || share.user.login}
+                            size="md"
+                          />
+                          <div>
+                            <strong>{share.user.name || share.user.login}</strong>
+                            <br />
+                            <small>@{share.user.login}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <select
+                          className="select"
+                          style={{ width: 160, minWidth: 140 }}
+                          value={share.permission}
+                          onChange={(e) =>
+                            handlePermissionChange(share.userId, e.target.value as 'VIEW' | 'EDIT')
+                          }
+                          aria-label={`Permissão de ${share.user.name || share.user.login}`}
+                        >
+                          <option value="VIEW">Visualizar</option>
+                          <option value="EDIT">Editar</option>
+                        </select>
+                      </td>
+                      <td>
+                        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleUnshare(share.userId)}
+                            className="icon-button"
+                            aria-label={`Remover acesso de ${share.user.name || share.user.login}`}
+                          >
+                            <X className="icon" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="table-footer">
+              <span>{shares.length} usuário(s) com acesso</span>
+              <small>Permissões validadas pelo servidor</small>
+            </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };

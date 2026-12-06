@@ -1,6 +1,7 @@
 // Serviço JWT para access tokens e refresh tokens
 
 import jwt from 'jsonwebtoken';
+import type { SignOptions } from 'jsonwebtoken';
 import { createHash, randomBytes } from 'crypto';
 import { env } from './env';
 
@@ -15,8 +16,9 @@ interface AccessTokenPayload {
 export const jwtService = {
   // Gera access token (JWT com payload)
   generateAccessToken(userId: string, login: string): string {
+    const expiresIn = env.JWT_ACCESS_EXPIRY as SignOptions['expiresIn'];
     return jwt.sign({ sub: userId, login, type: 'access' }, env.JWT_SECRET, {
-      expiresIn: env.JWT_ACCESS_EXPIRY as any,
+      expiresIn,
     });
   },
 

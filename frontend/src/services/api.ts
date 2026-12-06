@@ -1,15 +1,31 @@
 import axios from 'axios';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { tokenStore } from './tokenStore';
 
 // Instância axios com interceptors
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  headers: { 'Content-Type': 'application/json' },
   withCredentials: true, // Importante para cookies httpOnly (refresh token)
 });
+// Não definir Content-Type global: o Axios converte FormData em JSON se o
+// content-type padrão for application/json, descartando arquivos no upload.
 
-// Request interceptor - injeta access token
+type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
+// Endpoints de auth não devem disparar o fluxo de refresh (evita loop/401 em cascata)
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
+const isAuthEndpoint = (url?: string): boolean =>
+  !!url && AUTH_ENDPOINTS.some((endpoint) => url.includes(endpoint));
+
+const redirectToLogin = () => {
+  if (window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+};
+
+// Request interceptor - injeta access token (somente da memória)
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
+  const token = tokenStore.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -30,9 +46,14 @@ const processQueue = (error: unknown, token: string | null = null) => {
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest.url)
+    ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -47,18 +68,14 @@ api.interceptors.response.use(
 
       try {
         const { data } = await api.get('/auth/refresh');
-        const { accessToken } = data.data;
-        localStorage.setItem('accessToken', accessToken);
-        api.defaults.headers.Authorization = `Bearer ${accessToken}`;
+        const accessToken: string = data.data.accessToken;
+        tokenStore.set(accessToken);
         processQueue(null, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        // Redireciona para login
-        if (window.location.pathname !== '/login') {
-          localStorage.removeItem('accessToken');
-          window.location.href = '/login';
-        }
+        tokenStore.clear();
+        redirectToLogin();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

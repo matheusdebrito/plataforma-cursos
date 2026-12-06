@@ -43,18 +43,18 @@ export class AuthService {
     if (!userFull) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     const { verifyPassword } = await import('../../utils/helpers');
     const valid = await verifyPassword(data.password, userFull.passwordHash);
     if (!valid) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     const user = await authRepository.findById(userFull.id);
     if (!user) {
       throw new AppError('Credenciais inválidas', 401);
     }
- 
+
     // Gera tokens
     const tokens = await jwtService.generateTokens(user.id, user.login);
     const refreshTokenHash = jwtService.hashRefreshToken(tokens.refreshToken);
@@ -70,24 +70,24 @@ export class AuthService {
     const tokenHash = jwtService.hashRefreshToken(refreshToken);
 
     const stored = await authRepository.findRefreshToken(tokenHash);
- 
+
     if (!stored) {
       // Token desconhecido: possível reuso/roubo. Não conseguimos identificar o usuário.
       throw new AppError('Refresh token inválido', 401);
     }
- 
+
     // Reuse detection: token já revogado foi reutilizado => possível roubo.
     // Revoga todos os tokens do usuário e força novo login.
     if (stored.revokedAt) {
       await authRepository.revokeAllUserTokens(stored.userId);
       throw new AppError('Refresh token reutilizado. Faça login novamente.', 401);
     }
- 
+
     if (stored.expiresAt < new Date()) {
       await authRepository.revokeRefreshToken(tokenHash);
       throw new AppError('Refresh token expirado', 401);
     }
- 
+
     // ROTATION: Revoga o token usado
     await authRepository.revokeRefreshToken(tokenHash);
 

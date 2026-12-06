@@ -1,12 +1,37 @@
 // Controller de Courses
 
 import { Response } from 'express';
+import type { Request } from 'express';
 import { courseService } from './course.service';
 import { asyncHandler } from '../../utils/helpers';
 import { AuthRequest } from '../../types/express';
 import { uploadThumbnail } from '../../middlewares/upload';
 
 export const courseController = {
+  // GET /courses/public
+  listPublic: asyncHandler(async (req: Request, res: Response) => {
+    const { page = 1, limit = 12 } = req.query as { page?: number; limit?: number };
+    const result = await courseService.listPublic(
+      req.query as { page?: number; limit?: number; search?: string; sort?: 'recent' | 'title' }
+    );
+    res.json({
+      success: true,
+      data: result.data,
+      meta: {
+        page: Number(page),
+        limit: Number(limit),
+        total: result.total,
+        totalPages: Math.max(1, Math.ceil(result.total / Number(limit))),
+      },
+    });
+  }),
+
+  // GET /courses/public/:id
+  getPublicById: asyncHandler(async (req: Request, res: Response) => {
+    const course = await courseService.getPublicById(String(req.params['id']));
+    res.json({ success: true, data: course });
+  }),
+
   // GET /courses
   list: asyncHandler(async (req: AuthRequest, res: Response) => {
     const result = await courseService.list((req as any).user.id, (req as any).query);

@@ -23,7 +23,6 @@ const envSchema = z.object({
   STORAGE_TYPE: z.enum(['local', 's3']).default('local'),
   UPLOAD_DIR: z.string().default('./uploads'),
   STORAGE_PUBLIC_URL: z.string().optional(),
-  MAX_FILE_SIZE: z.coerce.number().default(524288000),
   ALLOWED_VIDEO_TYPES: z.string().default('video/mp4,video/webm,video/quicktime'),
   ALLOWED_IMAGE_TYPES: z.string().default('image/jpeg,image/png,image/webp'),
 

@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { authRoutes } from './modules/auth';
 import { userRoutes } from './modules/users';
 import { courseRoutes } from './modules/courses';
+import { coursePublicRoutes } from './modules/courses/course.public.routes';
 import { lessonRoutes } from './modules/lessons';
 import { progressRoutes } from './modules/progress';
 import { shareRoutes } from './modules/shares';
@@ -22,9 +23,10 @@ router.get('/health', (req, res) => {
 
 // Rotas públicas
 router.use('/auth', authRoutes);
+router.use('/courses/public', coursePublicRoutes);
 
 // Rotas protegidas
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 router.use('/users', userRoutes);
 router.use('/courses', courseRoutes);

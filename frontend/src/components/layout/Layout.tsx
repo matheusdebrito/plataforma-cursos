@@ -1,29 +1,30 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
-import { Footer } from './Footer';
 
-export const Layout = () => {
+interface LayoutProps {
+  children?: ReactNode;
+}
+
+export const Layout = ({ children }: LayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg-primary">
-      <Header />
+    <div className="shell">
+      <a href="#main-content" className="skip">
+        Ir para o conteúdo
+      </a>
 
-      <div className="flex flex-1">
-        {/* Sidebar */}
-        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        {/* Main Content */}
-        <main className="min-w-0 flex-1 lg:ml-0">
-          <div className="min-h-[calc(100vh-4rem)] lg:ml-64">
-            <Outlet />
-          </div>
+      <div className="workspace">
+        <Header onOpenSidebar={() => setSidebarOpen(true)} sidebarOpen={sidebarOpen} />
+        <main id="main-content" className="app-content" tabIndex={-1}>
+          {children ?? <Outlet />}
         </main>
       </div>
-
-      <Footer />
     </div>
   );
 };

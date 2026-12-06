@@ -8,48 +8,28 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(
-  ({ children, variant = 'default', padding = 'md', hover = false, className, ...props }, ref) => {
-    const variantStyles = {
-      default: 'bg-bg-secondary border border-border',
-      outlined: 'bg-bg-primary border-2 border-border',
-      elevated: 'bg-bg-secondary border border-border shadow-lg',
-    };
-
-    const paddingStyles = {
-      none: '',
-      sm: 'p-4',
-      md: 'p-6',
-      lg: 'p-8',
-    };
-
-    const hoverStyles = hover
-      ? 'transition-all duration-normal hover:shadow-lg hover:-translate-y-0.5 hover:border-primary/50'
-      : '';
-
-    return (
-      <div
-        ref={ref}
-        className={clsx(
-          'overflow-hidden rounded-xl',
-          variantStyles[variant],
-          paddingStyles[padding],
-          hoverStyles,
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    );
-  }
+  ({ children, padding = 'md', hover = false, className, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={clsx(
+        'card',
+        padding === 'sm' && 'p-4',
+        (padding === 'md' || padding === 'lg') && 'card-pad',
+        hover && 'course',
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </div>
+  )
 );
 
 Card.displayName = 'Card';
 
-// Card Header
 export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ children, className, ...props }, ref) => (
-    <div ref={ref} className={clsx('border-b border-border px-6 py-4', className)} {...props}>
+    <div ref={ref} className={clsx('border-b border-border px-5 py-4', className)} {...props}>
       {children}
     </div>
   )
@@ -57,10 +37,9 @@ export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
 
 CardHeader.displayName = 'CardHeader';
 
-// Card Title
 export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
   ({ children, className, ...props }, ref) => (
-    <h3 ref={ref} className={clsx('text-lg font-semibold text-text-primary', className)} {...props}>
+    <h3 ref={ref} className={clsx('text-lg font-bold text-text-primary', className)} {...props}>
       {children}
     </h3>
   )
@@ -68,22 +47,20 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
 
 CardTitle.displayName = 'CardTitle';
 
-// Card Description
 export const CardDescription = forwardRef<
   HTMLParagraphElement,
   HTMLAttributes<HTMLParagraphElement>
 >(({ children, className, ...props }, ref) => (
-  <p ref={ref} className={clsx('mt-1 text-sm text-text-muted', className)} {...props}>
+  <p ref={ref} className={clsx('small mt-1', className)} {...props}>
     {children}
   </p>
 ));
 
 CardDescription.displayName = 'CardDescription';
 
-// Card Content
 export const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ children, className, ...props }, ref) => (
-    <div ref={ref} className={clsx('p-6', className)} {...props}>
+    <div ref={ref} className={clsx('card-pad', className)} {...props}>
       {children}
     </div>
   )
@@ -91,17 +68,9 @@ export const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElem
 
 CardContent.displayName = 'CardContent';
 
-// Card Footer
 export const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ children, className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={clsx(
-        'bg-bg-tertiary/50 flex items-center gap-2 border-t border-border px-6 py-4',
-        className
-      )}
-      {...props}
-    >
+    <div ref={ref} className={clsx('table-footer', className)} {...props}>
       {children}
     </div>
   )

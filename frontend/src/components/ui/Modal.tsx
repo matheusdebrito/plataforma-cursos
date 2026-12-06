@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -15,6 +15,14 @@ interface ModalProps {
   closeOnEscape?: boolean;
 }
 
+const widths = {
+  sm: '380px',
+  md: '460px',
+  lg: '620px',
+  xl: '760px',
+  full: '960px',
+};
+
 export const Modal = ({
   isOpen,
   onClose,
@@ -29,52 +37,39 @@ export const Modal = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
-  // Focus management
   useEffect(() => {
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement;
       document.body.style.overflow = 'hidden';
-      // Focus first focusable element
-      setTimeout(() => {
-        modalRef.current?.focus();
-      }, 0);
+      setTimeout(() => modalRef.current?.focus(), 0);
     } else {
       document.body.style.overflow = '';
       previousActiveElement.current?.focus();
     }
-
     return () => {
       document.body.style.overflow = '';
     };
   }, [isOpen]);
 
-  // Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen || !closeOnEscape) return;
       if (e.key === 'Escape') onClose();
     };
-
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, closeOnEscape, onClose]);
 
-  // Trap focus
   useEffect(() => {
     if (!isOpen) return;
-
     const handleTab = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
-
       const focusableElements = modalRef.current?.querySelectorAll(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
       );
-
       if (!focusableElements?.length) return;
-
       const firstElement = focusableElements[0] as HTMLElement;
       const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
-
       if (e.shiftKey && document.activeElement === firstElement) {
         e.preventDefault();
         lastElement.focus();
@@ -83,80 +78,62 @@ export const Modal = ({
         firstElement.focus();
       }
     };
-
     document.addEventListener('keydown', handleTab);
     return () => document.removeEventListener('keydown', handleTab);
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const sizeStyles = {
-    sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    full: 'max-w-4xl',
-  };
-
-  const modalContent = (
+  return createPortal(
     <div
-      ref={modalRef}
-      className={clsx(
-        'relative z-[var(--z-modal)] w-full overflow-hidden rounded-xl bg-bg-primary shadow-xl',
-        'animate-slide-up',
-        sizeStyles[size]
-      )}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? 'modal-title' : undefined}
-      aria-describedby={description ? 'modal-description' : undefined}
+      className="modal-backdrop"
+      style={{ zIndex: 'var(--z-modal-backdrop)' }}
+      onClick={closeOnOverlayClick ? onClose : undefined}
     >
-      {(title || showCloseButton) && (
-        <div className="flex items-start justify-between border-b border-border p-6">
-          <div>
-            {title && (
-              <h2 id="modal-title" className="text-lg font-semibold text-text-primary">
-                {title}
-              </h2>
-            )}
-            {description && (
-              <p id="modal-description" className="mt-1 text-sm text-text-muted">
-                {description}
-              </p>
+      <div
+        ref={modalRef}
+        className="modal relative"
+        style={{ width: `min(${widths[size]}, 100%)`, padding: 0 }}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? 'modal-title' : undefined}
+        aria-describedby={description ? 'modal-description' : undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {(title || showCloseButton) && (
+          <div className="modal-head">
+            <div>
+              {title && (
+                <h2 id="modal-title" className="!text-xl">
+                  {title}
+                </h2>
+              )}
+              {description && (
+                <p id="modal-description" className="small mt-1">
+                  {description}
+                </p>
+              )}
+            </div>
+            {showCloseButton && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="icon-button"
+                aria-label="Fechar modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
             )}
           </div>
-          {showCloseButton && (
-            <button
-              onClick={onClose}
-              className="rounded-lg p-1 text-text-muted transition-colors hover:bg-bg-secondary hover:text-text-primary"
-              aria-label="Fechar modal"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          )}
-        </div>
-      )}
-      <div className="p-6">{children}</div>
-    </div>
-  );
-
-  return createPortal(
-    <Fragment>
-      {/* Overlay */}
-      <div
-        className="animate-fade-in fixed inset-0 z-[var(--z-modal-backdrop)] bg-black/50 backdrop-blur-sm"
-        onClick={closeOnOverlayClick ? onClose : undefined}
-        aria-hidden="true"
-      />
-      {/* Modal */}
-      {modalContent}
-    </Fragment>,
+        )}
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>,
     document.body
   );
 };
 
-// Confirmation Modal
 interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -181,24 +158,16 @@ export const ConfirmModal = ({
   loading = false,
 }: ConfirmModalProps) => (
   <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
-    <p className="mb-6 text-text-secondary">{message}</p>
-    <div className="flex justify-end gap-3">
-      <button
-        onClick={onClose}
-        disabled={loading}
-        className="rounded-lg border border-border bg-bg-secondary px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-bg-tertiary disabled:opacity-50"
-      >
+    <p className="!mb-6 !text-text-secondary">{message}</p>
+    <div className="modal-actions">
+      <button type="button" onClick={onClose} disabled={loading} className="btn secondary">
         {cancelText}
       </button>
       <button
+        type="button"
         onClick={onConfirm}
         disabled={loading}
-        className={clsx(
-          'rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50',
-          variant === 'danger'
-            ? 'bg-error text-white hover:bg-red-600'
-            : 'bg-primary text-primary-text hover:bg-primary-hover'
-        )}
+        className={clsx('btn', variant === 'danger' ? 'danger' : 'primary')}
       >
         {loading ? 'Processando...' : confirmText}
       </button>

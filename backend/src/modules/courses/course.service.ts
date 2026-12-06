@@ -13,6 +13,25 @@ export class CourseService {
     return courseRepository.findMany(userId, query);
   }
 
+  // Catálogo público
+  async listPublic(query: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    sort?: 'recent' | 'title';
+  }) {
+    return courseRepository.findPublic(query);
+  }
+
+  // Detalhe público (sem URLs de vídeo)
+  async getPublicById(courseId: string) {
+    const course = await courseRepository.findPublicById(courseId);
+    if (!course) {
+      throw new AppError('Curso não encontrado', 404);
+    }
+    return { ...course, lessonsCount: course.lessons.length };
+  }
+
   // Buscar curso por ID
   async getById(courseId: string, userId: string) {
     const course = await courseRepository.findById(courseId, userId);

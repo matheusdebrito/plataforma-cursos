@@ -8,7 +8,7 @@ import { searchUsersSchema, updateProfileSchema } from './user.validation';
 
 const router = Router();
 
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 router.get('/search', validate(searchUsersSchema), userController.search);
 router.get('/me', userController.getProfile);

@@ -33,7 +33,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init-scripts:/docker-entrypoint-initdb.d  # Scripts init opcionais
     ports:
-      - "5432:5432"
+      - "5434:5432"  # host 5434 evita conflito com Postgres local/outros projetos
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d plataforma_cursos"]
       interval: 5s
@@ -81,7 +81,6 @@ services:
       STORAGE_TYPE: local
       UPLOAD_DIR: /app/uploads
       STORAGE_PUBLIC_URL: http://localhost:3001/uploads
-      MAX_FILE_SIZE: 524288000
       FRONTEND_URL: http://localhost:5173
       RATE_LIMIT_WINDOW_MS: 900000
       RATE_LIMIT_MAX_REQUESTS: 100
@@ -408,7 +407,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "5434:5432"  # host 5434 evita conflito com Postgres local/outros projetos
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d plataforma_cursos"]
       interval: 10s
@@ -438,7 +437,6 @@ services:
       STORAGE_TYPE: ${STORAGE_TYPE:-local}
       UPLOAD_DIR: /app/uploads
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL}
-      MAX_FILE_SIZE: 524288000
       FRONTEND_URL: ${FRONTEND_URL}
       # S3 (se aplicável)
       S3_ENDPOINT: ${S3_ENDPOINT}
@@ -602,7 +600,7 @@ docker-compose -f docker-compose.prod.yml exec postgres pg_dump -U app plataform
 ### Porta já em uso
 ```bash
 # Verificar o que usa a porta
-lsof -i :5432
+lsof -i :5434
 lsof -i :3001
 lsof -i :5173
 

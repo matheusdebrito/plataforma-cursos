@@ -1,6 +1,20 @@
 import { api } from './api';
+import type { AxiosProgressEvent } from 'axios';
 import type { Lesson, LessonFormData } from '../types';
 import type { ApiResponse } from '../types/api';
+
+export type UploadProgressHandler = (percent: number) => void;
+
+const uploadConfig = (onProgress?: UploadProgressHandler) =>
+  onProgress
+    ? {
+        onUploadProgress: (event: AxiosProgressEvent) => {
+          if (event.total) {
+            onProgress(Math.round((event.loaded / event.total) * 100));
+          }
+        },
+      }
+    : {};
 
 export const lessonsService = {
   // GET /courses/:courseId/lessons
@@ -8,7 +22,7 @@ export const lessonsService = {
     api.get<ApiResponse<Lesson[]>>(`/courses/${courseId}/lessons`).then((r) => r.data.data ?? []),
 
   // POST /courses/:courseId/lessons
-  create: (courseId: string, data: LessonFormData) => {
+  create: (courseId: string, data: LessonFormData, onProgress?: UploadProgressHandler) => {
     const formData = new FormData();
     formData.append('title', data.title);
     if (data.description) formData.append('description', data.description);
@@ -17,7 +31,7 @@ export const lessonsService = {
 
     return api
       .post<ApiResponse<Lesson>>(`/courses/${courseId}/lessons`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        ...uploadConfig(onProgress),
       })
       .then((r) => r.data.data as Lesson);
   },
@@ -30,7 +44,12 @@ export const lessonsService = {
     }),
 
   // PUT /courses/:courseId/lessons/:id
-  update: (courseId: string, lessonId: string, data: Partial<LessonFormData>) => {
+  update: (
+    courseId: string,
+    lessonId: string,
+    data: Partial<LessonFormData>,
+    onProgress?: UploadProgressHandler
+  ) => {
     const formData = new FormData();
     if (data.title) formData.append('title', data.title);
     if (data.description !== undefined) formData.append('description', data.description);
@@ -39,7 +58,7 @@ export const lessonsService = {
 
     return api
       .put<ApiResponse<Lesson>>(`/courses/${courseId}/lessons/${lessonId}`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        ...uploadConfig(onProgress),
       })
       .then((r) => r.data.data as Lesson);
   },

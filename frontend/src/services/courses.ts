@@ -28,11 +28,7 @@ export const coursesService = {
     if (data.isPublic !== undefined) formData.append('isPublic', String(data.isPublic));
     if (data.thumbnail) formData.append('thumbnail', data.thumbnail);
 
-    return api
-      .post<ApiResponse<Course>>('/courses', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
-      .then((r) => r.data.data as Course);
+    return api.post<ApiResponse<Course>>('/courses', formData).then((r) => r.data.data as Course);
   },
 
   // PUT /courses/:id
@@ -46,9 +42,7 @@ export const coursesService = {
       formData.append('removeThumbnail', String(data.removeThumbnail));
 
     return api
-      .put<ApiResponse<Course>>(`/courses/${id}`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })
+      .put<ApiResponse<Course>>(`/courses/${id}`, formData)
       .then((r) => r.data.data as Course);
   },
 

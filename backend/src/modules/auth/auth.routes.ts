@@ -15,15 +15,15 @@ router.post('/register', authRateLimiter, validate(registerSchema), authControll
 router.get('/refresh', authController.refresh);
 
 // Protegidas
-router.get('/me', authMiddleware as any, authController.me);
-router.post('/logout', authMiddleware as any, authController.logout);
-router.post('/logout-everywhere', authMiddleware as any, authController.logoutEverywhere);
+router.get('/me', authMiddleware, authController.me);
+router.post('/logout', authMiddleware, authController.logout);
+router.post('/logout-everywhere', authMiddleware, authController.logoutEverywhere);
 router.put(
   '/password',
-  authMiddleware as any,
+  authMiddleware,
   validate(changePasswordSchema),
   authController.changePassword
 );
-router.put('/profile', authMiddleware as any, authController.updateProfile);
+router.put('/profile', authMiddleware, authController.updateProfile);
 
 export { router as authRoutes };

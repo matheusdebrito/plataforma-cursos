@@ -8,7 +8,7 @@ import { shareCourseSchema, unshareCourseSchema } from './share.validation';
 
 const router = Router();
 
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 // Compartilhar
 router.post('/:id/share', validate(shareCourseSchema), shareController.share);

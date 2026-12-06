@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Loader2, X, Camera } from 'lucide-react';
+import { Camera, Globe2, Loader2, Lock, X } from 'lucide-react';
 import { useCourse, useCreateCourse, useUpdateCourse } from '../../hooks/useApi';
 import type { CourseFormData } from '../../types';
-import { Button, Input, Textarea } from '../ui';
-import { clsx } from 'clsx';
+import { AccessDenied, Input, Textarea } from '../ui';
 
 export const CourseForm = () => {
   const navigate = useNavigate();
@@ -26,7 +25,6 @@ export const CourseForm = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  // Carrega dados do curso se estiver editando
   useEffect(() => {
     if (course) {
       setFormData({
@@ -132,141 +130,146 @@ export const CourseForm = () => {
   if (isEditing && isLoadingCourse) {
     return (
       <div className="flex justify-center py-16">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
+  const canEdit = !isEditing || Boolean(course?.isOwner || course?.permission === 'EDIT');
+
+  if (isEditing && course && !canEdit) {
+    return (
+      <AccessDenied
+        title="Sem permissão para editar"
+        message="Seu acesso a este curso é somente de visualização."
+        backTo={`/courses/${id}`}
+        backLabel="Voltar ao curso"
+      />
+    );
+  }
+
+  const previewUrl = thumbnailPreview || existingThumbnail;
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} noValidate>
       {errors.form && (
-        <div
-          className="rounded-lg border border-error bg-error-light p-4 text-sm text-error"
-          role="alert"
-        >
+        <p className="field-error mb-4" role="alert">
           {errors.form}
-        </div>
+        </p>
       )}
 
-      <Input
-        label="Título do Curso"
-        name="title"
-        type="text"
-        value={formData.title}
-        onChange={handleChange}
-        placeholder="Ex: Introdução ao TypeScript"
-        error={errors.title}
-        maxLength={200}
-        fullWidth
-      />
+      <div className="editor-layout">
+        <div className="stack">
+          <section className="card card-pad">
+            <h3 style={{ marginBottom: 18 }}>Informações gerais</h3>
 
-      <Textarea
-        label="Descrição"
-        name="description"
-        value={formData.description}
-        onChange={handleChange}
-        placeholder="Descreva o que os alunos vão aprender..."
-        rows={4}
-        fullWidth
-      />
+            <Input
+              label="Título do curso"
+              name="title"
+              type="text"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="Ex.: Fundamentos de programação"
+              error={errors.title}
+              maxLength={200}
+            />
 
-      {/* Thumbnail */}
-      <div className="space-y-3">
-        <label className="block text-sm font-medium text-text-secondary">Thumbnail do Curso</label>
+            <Textarea
+              label="Descrição"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Descreva os objetivos e o conteúdo do curso"
+              rows={5}
+            />
 
-        <div className="flex items-center gap-4">
-          {/* Preview */}
-          <div className="relative h-20 w-32 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-bg-tertiary">
-            {thumbnailPreview || existingThumbnail ? (
-              <>
-                <img
-                  src={thumbnailPreview || existingThumbnail!}
-                  alt="Preview da thumbnail"
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={removeThumbnail}
-                  className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white transition-colors hover:bg-black/70"
-                  aria-label="Remover thumbnail"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <div className="flex h-full w-full items-center justify-center">
-                <Camera className="h-8 w-8 text-text-muted" />
-              </div>
-            )}
-          </div>
-
-          {/* Upload */}
-          <div className="flex-1">
-            <label
-              className={clsx(
-                'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-4 transition-colors',
-                thumbnail || existingThumbnail
-                  ? 'border-border'
-                  : 'border-primary/50 hover:bg-primary-light/50 hover:border-primary'
-              )}
-            >
-              <Camera className="mb-2 h-8 w-8 text-text-muted" />
-              <span className="text-sm text-text-secondary">
-                {thumbnail || existingThumbnail
-                  ? 'Clique para alterar'
-                  : 'Clique ou arraste uma imagem'}
+            <div className="check" style={{ marginTop: 6 }}>
+              {formData.isPublic ? <Globe2 className="icon" /> : <Lock className="icon" />}
+              <span>
+                {formData.isPublic
+                  ? 'Curso público: qualquer pessoa com o link pode visualizar.'
+                  : 'Curso privado: somente você e quem você compartilhar tem acesso.'}
               </span>
-              <p className="mt-1 text-xs text-text-muted">
-                PNG, JPG ou WebP • Máx. 5MB • Recomendado 1280x720
-              </p>
+            </div>
+          </section>
+        </div>
+
+        <div className="stack">
+          <section className="card card-pad">
+            <h3 style={{ marginBottom: 14 }}>Publicação</h3>
+            <label className="check" htmlFor="isPublic" style={{ margin: '0 0 12px' }}>
               <input
+                type="checkbox"
+                name="isPublic"
+                id="isPublic"
+                checked={formData.isPublic}
+                onChange={handleChange}
+              />
+              Tornar curso público
+            </label>
+            <p className="small">
+              Revise as informações e o conteúdo antes de disponibilizar o curso.
+            </p>
+          </section>
+
+          <section className="card card-pad">
+            <h3 style={{ marginBottom: 14 }}>Capa do curso</h3>
+
+            <div
+              className="cert-art"
+              style={{ position: 'relative', overflow: 'hidden', height: 145 }}
+            >
+              {previewUrl ? (
+                <>
+                  <img
+                    src={previewUrl}
+                    alt="Prévia da capa do curso"
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={removeThumbnail}
+                    className="icon-button absolute right-2 top-2"
+                    aria-label="Remover capa"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Camera className="icon" />
+                  <small>Prévia da capa</small>
+                </>
+              )}
+            </div>
+
+            <div className="field" style={{ marginTop: 12 }}>
+              <label htmlFor="thumbnail-upload">Selecionar imagem</label>
+              <input
+                id="thumbnail-upload"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={handleThumbnailChange}
-                className="hidden"
-                id="thumbnail-upload"
               />
-            </label>
-          </div>
+            </div>
+
+            {errors.thumbnail && (
+              <p className="field-error" role="alert">
+                {errors.thumbnail}
+              </p>
+            )}
+            <small>PNG, JPG ou WebP · máx. 5MB · recomendado 16:9.</small>
+          </section>
         </div>
       </div>
 
-      {/* Public/Private */}
-      <div className="flex items-center gap-3 rounded-lg bg-bg-secondary p-4">
-        <input
-          type="checkbox"
-          name="isPublic"
-          id="isPublic"
-          checked={formData.isPublic}
-          onChange={handleChange}
-          className="h-5 w-5 rounded border-border text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-primary"
-        />
-        <div>
-          <label htmlFor="isPublic" className="font-medium text-text-primary">
-            Curso Público
-          </label>
-          <p className="text-sm text-text-muted">
-            Qualquer pessoa com o link pode visualizar este curso
-          </p>
-        </div>
-      </div>
-
-      <div className="flex justify-end gap-3 pt-4">
-        <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+      <div className="editor-actions">
+        <button type="button" className="btn secondary" onClick={() => navigate(-1)}>
           Cancelar
-        </Button>
-        <Button type="submit" loading={isLoading}>
-          {isLoading ? (
-            <>
-              <Loader2 className="h-5 w-5" />
-              Salvando...
-            </>
-          ) : isEditing ? (
-            'Atualizar Curso'
-          ) : (
-            'Criar Curso'
-          )}
-        </Button>
+        </button>
+        <button type="submit" className="btn primary" disabled={isLoading}>
+          {isLoading ? 'Salvando...' : isEditing ? 'Salvar curso' : 'Criar curso'}
+        </button>
       </div>
     </form>
   );
