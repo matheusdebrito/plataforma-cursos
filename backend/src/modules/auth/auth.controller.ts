@@ -5,11 +5,26 @@ import { authService } from './auth.service';
 import { asyncHandler, AppError } from '../../utils/helpers';
 import { AuthRequest } from '../../types/express';
 import { env } from '../../config/env';
+import type { LoginDTO, RegisterDTO, ChangePasswordDTO } from './auth.types';
+
+// Helpers tipados para evitar casts `any` no fluxo de autenticação
+const getUserId = (req: AuthRequest): string => {
+  const userId = req.user?.id;
+  if (!userId) {
+    throw new AppError('Usuário não autenticado', 401);
+  }
+  return userId;
+};
+
+const getRefreshTokenFromCookie = (req: AuthRequest): string | undefined => {
+  const value: unknown = req.cookies?.['refreshToken'];
+  return typeof value === 'string' ? value : undefined;
+};
 
 export const authController = {
   // POST /auth/login
   login: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { user, accessToken, refreshToken } = await authService.login((req as any).body);
+    const { user, accessToken, refreshToken } = await authService.login(req.body as LoginDTO);
 
     // Set httpOnly cookie para refresh token
     res.cookie('refreshToken', refreshToken, {
@@ -28,7 +43,7 @@ export const authController = {
 
   // POST /auth/register
   register: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { user, accessToken, refreshToken } = await authService.register((req as any).body);
+    const { user, accessToken, refreshToken } = await authService.register(req.body as RegisterDTO);
 
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
@@ -46,7 +61,7 @@ export const authController = {
 
   // POST /auth/refresh
   refresh: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const refreshToken = (req as any).cookies?.refreshToken;
+    const refreshToken = getRefreshTokenFromCookie(req);
 
     if (!refreshToken) {
       throw new AppError('Refresh token não encontrado', 401);
@@ -70,7 +85,7 @@ export const authController = {
 
   // GET /auth/me
   me: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const user = await authService.me((req as any).user.id);
+    const user = await authService.me(getUserId(req));
 
     if (!user) {
       throw new AppError('Usuário não encontrado', 404);
@@ -84,10 +99,10 @@ export const authController = {
 
   // POST /auth/logout
   logout: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const refreshToken = (req as any).cookies?.refreshToken;
+    const refreshToken = getRefreshTokenFromCookie(req);
 
     if (refreshToken) {
-      await authService.logout((req as any).user.id, refreshToken);
+      await authService.logout(getUserId(req), refreshToken);
     }
 
     res.clearCookie('refreshToken', { path: '/' });
@@ -100,7 +115,7 @@ export const authController = {
 
   // POST /auth/logout-everywhere
   logoutEverywhere: asyncHandler(async (req: AuthRequest, res: Response) => {
-    await authService.logoutEverywhere((req as any).user.id);
+    await authService.logoutEverywhere(getUserId(req));
     res.clearCookie('refreshToken', { path: '/' });
 
     res.json({
@@ -111,7 +126,7 @@ export const authController = {
 
   // PUT /auth/password
   changePassword: asyncHandler(async (req: AuthRequest, res: Response) => {
-    await authService.changePassword((req as any).user.id, (req as any).body);
+    await authService.changePassword(getUserId(req), req.body as ChangePasswordDTO);
 
     res.clearCookie('refreshToken', { path: '/' });
 
@@ -123,7 +138,10 @@ export const authController = {
 
   // PUT /auth/profile
   updateProfile: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const user = await authService.updateProfile((req as any).user.id, (req as any).body);
+    const user = await authService.updateProfile(
+      getUserId(req),
+      req.body as { name?: string; avatarUrl?: string }
+    );
 
     res.json({
       success: true,

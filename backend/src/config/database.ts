@@ -1,6 +1,6 @@
 // Cliente Prisma singleton com configuração otimizada
 
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { isDevelopment } from './env';
 
 // Evita múltiplas instâncias em desenvolvimento (hot reload)
@@ -19,7 +19,7 @@ if (isDevelopment) globalForPrisma.prisma = prisma;
 
 // Helper para transações com retry
 export async function withTransaction<T>(
-  fn: (tx: any) => Promise<T>,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
   options?: { maxRetries?: number; timeout?: number }
 ): Promise<T> {
   const maxRetries = options?.maxRetries ?? 3;
@@ -27,13 +27,14 @@ export async function withTransaction<T>(
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      return await prisma.$transaction(fn as any, { timeout });
-    } catch (error: any) {
+      return await prisma.$transaction(fn, { timeout });
+    } catch (error: unknown) {
       // Retry em erros de deadlock/serialization
+      const prismaError = error as { code?: string; message?: string };
       const isRetryable =
-        error?.code === 'P2034' || // Transaction conflict
-        error?.code === 'P2002' || // Unique constraint (race condition)
-        error?.message?.includes('deadlock');
+        prismaError.code === 'P2034' || // Transaction conflict
+        prismaError.code === 'P2002' || // Unique constraint (race condition)
+        prismaError.message?.includes('deadlock');
 
       if (isRetryable && attempt < maxRetries) {
         await new Promise((r) => setTimeout(r, 100 * attempt));

@@ -24,7 +24,7 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 
 // Rotas protegidas
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 router.use('/users', userRoutes);
 router.use('/courses', courseRoutes);

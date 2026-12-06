@@ -1,8 +1,9 @@
-// Export centralizado de componentes de Layout
+// Export centralizado dos componentes de layout
 
 export { Header } from './Header';
 export { Sidebar } from './Sidebar';
 export { Footer } from './Footer';
-export { ThemeToggle, ThemeSelector } from './ThemeToggle';
-export { ProtectedRoute, PublicRoute } from './ProtectedRoute';
 export { Layout } from './Layout';
+export { Logo } from './Logo';
+export { ThemeToggle } from './ThemeToggle';
+export { ProtectedRoute, PublicRoute } from './ProtectedRoute';

@@ -206,8 +206,8 @@ ThemeContext
 // services/api.ts - Axios instance com interceptors
 const api = axios.create({ baseURL: '/api/v1' });
 
-// Request interceptor: injeta access token
-// Response interceptor: 401 -> tenta refresh -> retry original
+// Request interceptor: injeta access token (mantido apenas em memória via tokenStore)
+// Response interceptor: 401 -> tenta refresh (cookie httpOnly) -> retry original
 
 // hooks/useCourses.ts
 export function useCourses() {

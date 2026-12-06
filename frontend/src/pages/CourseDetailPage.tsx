@@ -1,19 +1,22 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
+  CheckCircle,
+  ChevronRight,
+  Clock,
   Edit,
+  Globe2,
+  Lock,
+  MoreVertical,
+  Play,
+  Plus,
   Share2,
   Trash2,
-  Play,
-  Clock,
-  CheckCircle,
-  MoreVertical,
-  ChevronRight,
-  Plus,
+  Users,
 } from 'lucide-react';
 import { useCourse, useDeleteCourse } from '../hooks/useApi';
-import { Button, Card, CardContent, Badge, Dropdown, Avatar, Spinner } from '../components/ui';
-import { formatRelativeTime } from '../utils';
-import { clsx } from 'clsx';
+import { Avatar, Badge, Dropdown, Spinner } from '../components/ui';
+import { CourseCover } from '../components/courses';
+import { formatDuration, formatRelativeTime } from '../utils';
 
 export const CourseDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -36,13 +39,9 @@ export const CourseDetailPage = () => {
     }
   };
 
-  const handleLessonClick = (lessonId: string) => {
-    navigate(`/courses/${id}/lessons/${lessonId}`);
-  };
-
   if (isLoading) {
     return (
-      <div className="p-6">
+      <div className="flex min-h-64 items-center justify-center">
         <Spinner size="lg" />
       </div>
     );
@@ -50,281 +49,261 @@ export const CourseDetailPage = () => {
 
   if (error || !course) {
     return (
-      <div className="p-6 text-center">
-        <h2 className="mb-2 text-xl font-semibold text-text-primary">Curso não encontrado</h2>
-        <p className="mb-4 text-text-muted">O curso que você procura não existe ou foi removido.</p>
-        <Link to="/">
-          <Button variant="primary">Voltar ao Dashboard</Button>
+      <div className="card empty">
+        <h2>Curso não encontrado</h2>
+        <p>O curso que você procura não existe ou foi removido.</p>
+        <Link to="/" className="btn primary">
+          Voltar à visão geral
         </Link>
       </div>
     );
   }
 
   const progress = course.progress;
+  const lessons = course.lessons ?? [];
+  const firstLesson = lessons[0];
+  const continueLesson = progress?.lastLesson ?? firstLesson;
+  const coursePercent = progress?.progressPercent ?? 0;
 
   return (
-    <div className="space-y-6 p-4 lg:p-6">
-      {/* Header do Curso */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex-1">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            {course.isPublic && (
-              <Badge variant="outline" size="sm">
-                Público
-              </Badge>
-            )}
+    <div>
+      <div className="breadcrumbs">
+        <Link to="/">Visão geral</Link>
+        <ChevronRight className="icon" />
+        <span>{course.title}</span>
+      </div>
+
+      <div className="detail-layout">
+        <div className="detail-main">
+          <div className="flex flex-wrap gap-1.5">
+            {course.isPublic && <Badge variant="secondary">Público</Badge>}
             {!course.isOwner && (
-              <Badge variant={course.permission === 'EDIT' ? 'warning' : 'secondary'} size="sm">
+              <Badge variant={course.permission === 'EDIT' ? 'warning' : 'secondary'}>
                 {course.permission === 'EDIT' ? 'Editor' : 'Visualizador'}
               </Badge>
             )}
+            {course.isOwner && <Badge>Criador</Badge>}
           </div>
 
-          <h1 className="mb-2 text-3xl font-bold text-text-primary">{course.title}</h1>
+          <h1>{course.title}</h1>
 
-          <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-text-muted">
-            <span className="flex items-center gap-1">
-              <Clock className="h-4 w-4" />
-              {course.lessonsCount} aulas
+          {course.description && <p>{course.description}</p>}
+
+          <div className="meta">
+            <span>
+              <Play className="icon" />
+              {course.lessonsCount} {course.lessonsCount === 1 ? 'aula' : 'aulas'}
             </span>
-            {course.owner && (
-              <span className="flex items-center gap-1">
-                <Avatar name={course.owner.name} size="xs" />
-                {course.owner.name}
-              </span>
+            <span>
+              <Clock className="icon" />
+              Atualizado {formatRelativeTime(course.updatedAt)}
+            </span>
+            <span>
+              {course.isPublic ? <Globe2 className="icon" /> : <Lock className="icon" />}
+              {course.isPublic ? 'Público' : 'Privado'}
+            </span>
+          </div>
+
+          {course.owner && (
+            <div className="person">
+              <Avatar name={course.owner.name || course.owner.login} size="md" />
+              <div>
+                <strong className="text-[13px]">{course.owner.name || course.owner.login}</strong>
+                <br />
+                <small>Criador do curso</small>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            {canEdit && (
+              <>
+                <Link to={`/courses/${id}/edit`} className="btn secondary sm">
+                  <Edit className="icon" />
+                  Editar curso
+                </Link>
+                <Link to={`/courses/${id}/lessons`} className="btn secondary sm">
+                  <Play className="icon" />
+                  Gerenciar aulas
+                </Link>
+              </>
             )}
-            <span>Atualizado {formatRelativeTime(course.updatedAt)}</span>
-          </div>
-
-          {course.description && (
-            <p className="mt-4 line-clamp-3 text-text-secondary">{course.description}</p>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-wrap gap-3 lg:flex-nowrap">
-          {canEdit && (
-            <>
-              <Link to={`/courses/${id}/edit`}>
-                <Button variant="secondary" leftIcon={<Edit className="h-4 w-4" />}>
-                  Editar
-                </Button>
-              </Link>
-              <Link to={`/courses/${id}/lessons`}>
-                <Button variant="secondary" leftIcon={<Play className="h-4 w-4" />}>
-                  Gerenciar Aulas
-                </Button>
-              </Link>
-            </>
-          )}
-
-          {isOwner && (
-            <>
-              <Link to={`/courses/${id}/share`}>
-                <Button variant="secondary" leftIcon={<Share2 className="h-4 w-4" />}>
+            {isOwner && (
+              <>
+                <Link to={`/courses/${id}/share`} className="btn secondary sm">
+                  <Share2 className="icon" />
                   Compartilhar
-                </Button>
-              </Link>
-              <Dropdown
-                trigger={
-                  <Button variant="ghost" size="sm">
-                    <MoreVertical className="h-5 w-5" />
-                  </Button>
-                }
-                items={[
-                  {
-                    label: 'Excluir Curso',
-                    value: 'delete',
-                    icon: <Trash2 className="h-4 w-4" />,
-                    danger: true,
-                  },
-                ]}
-                onSelect={(value) => value === 'delete' && handleDelete()}
-                align="right"
-              />
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Progress Bar */}
-      {progress !== undefined && (
-        <div className="rounded-xl border border-border bg-bg-secondary p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <p className="font-medium text-text-primary">Seu Progresso</p>
-              <p className="text-sm text-text-muted">
-                {progress.completedLessons} de {progress.totalLessons} aulas concluídas
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-2xl font-bold text-primary">
-                {Math.round(progress.progressPercent)}%
-              </p>
-            </div>
+                </Link>
+                <Dropdown
+                  trigger={
+                    <span className="icon-button" aria-label="Mais ações do curso">
+                      <MoreVertical className="h-4 w-4" />
+                    </span>
+                  }
+                  items={[
+                    {
+                      label: 'Excluir curso',
+                      value: 'delete',
+                      icon: <Trash2 className="h-4 w-4" />,
+                      danger: true,
+                    },
+                  ]}
+                  onSelect={(value) => value === 'delete' && handleDelete()}
+                  align="right"
+                />
+              </>
+            )}
           </div>
-          <div className="h-3 overflow-hidden rounded-full bg-bg-tertiary">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-500"
-              style={{ width: `${progress.progressPercent}%` }}
-            />
-          </div>
-          {progress.lastLesson && (
-            <p className="mt-2 text-sm text-text-muted">
-              Última aula:{' '}
-              <span className="font-medium text-text-primary">{progress.lastLesson.title}</span>
-              {progress.lastWatchedAt && ` • ${formatRelativeTime(progress.lastWatchedAt)}`}
-            </p>
-          )}
-        </div>
-      )}
 
-      {/* Lessons List */}
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-text-primary">
-            Aulas ({course.lessons?.length || 0})
-          </h2>
-          {canEdit && (
-            <Link to={`/courses/${id}/lessons`}>
-              <Button variant="ghost" size="sm" leftIcon={<Plus className="h-4 w-4" />}>
-                Nova Aula
-              </Button>
-            </Link>
+          {progress !== undefined && (
+            <div className="card detail-box">
+              <div className="spread">
+                <div>
+                  <h2 style={{ marginBottom: 4 }}>Seu progresso</h2>
+                  <p className="small">
+                    {progress.completedLessons} de {progress.totalLessons} aulas concluídas
+                  </p>
+                </div>
+                <strong style={{ fontSize: 27, letterSpacing: '-0.04em' }}>
+                  {Math.round(coursePercent)}%
+                </strong>
+              </div>
+              <div className="progress" style={{ marginTop: 14 }}>
+                <span style={{ width: `${coursePercent}%` }} />
+              </div>
+              {progress.lastLesson && (
+                <p className="small" style={{ marginTop: 10 }}>
+                  Última aula: <strong>{progress.lastLesson.title}</strong>
+                  {progress.lastWatchedAt && ` · ${formatRelativeTime(progress.lastWatchedAt)}`}
+                </p>
+              )}
+            </div>
           )}
-        </div>
 
-        {course.lessons?.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <Play className="mx-auto mb-3 h-12 w-12 text-border" />
-              <h3 className="mb-1 font-semibold text-text-primary">Nenhuma aula ainda</h3>
-              <p className="mb-4 text-text-muted">
-                Adicione aulas para começar a construir seu curso
-              </p>
+          <div className="detail-box" style={{ padding: 0 }}>
+            <div className="spread" style={{ padding: '0 0 10px' }}>
+              <div>
+                <h2 style={{ marginBottom: 4 }}>Conteúdo do curso</h2>
+                <p className="small">
+                  {lessons.length} {lessons.length === 1 ? 'aula disponível' : 'aulas disponíveis'}
+                </p>
+              </div>
               {canEdit && (
-                <Link to={`/courses/${id}/lessons`}>
-                  <Button size="sm" leftIcon={<Plus className="h-4 w-4" />}>
-                    Adicionar Primeira Aula
-                  </Button>
+                <Link to={`/courses/${id}/lessons`} className="btn secondary sm">
+                  <Plus className="icon" />
+                  Nova aula
                 </Link>
               )}
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            {course.lessons?.map((lesson: any, index: number) => (
-              <LessonItem
-                key={lesson.id}
-                lesson={lesson}
-                index={index}
-                progress={(course as any).lessonsProgress?.find(
-                  (p: any) => p.lessonId === lesson.id
+            </div>
+
+            {lessons.length === 0 ? (
+              <div className="card empty">
+                <span className="stat-icon">
+                  <Play className="icon" />
+                </span>
+                <h3>Nenhuma aula ainda</h3>
+                <p>Adicione aulas para começar a construir seu curso.</p>
+                {canEdit && (
+                  <Link to={`/courses/${id}/lessons`} className="btn primary">
+                    <Plus className="icon" />
+                    Adicionar primeira aula
+                  </Link>
                 )}
-                isCurrent={progress?.lastLesson?.id === lesson.id}
-                onClick={() => handleLessonClick(lesson.id)}
-              />
-            ))}
+              </div>
+            ) : (
+              <div className="module">
+                {lessons.map((lesson, index) => {
+                  const lessonProgress =
+                    lesson.progress ??
+                    progress?.lessonsProgress?.find((item) => item.lessonId === lesson.id);
+                  const isCompleted = lessonProgress?.completed;
+                  const watchedPercent =
+                    lessonProgress && lesson.durationSeconds
+                      ? Math.round(
+                          ((lessonProgress.watchedSeconds ?? 0) / lesson.durationSeconds) * 100
+                        )
+                      : 0;
+
+                  return (
+                    <button
+                      key={lesson.id}
+                      type="button"
+                      onClick={() => navigate(`/courses/${id}/lessons/${lesson.id}`)}
+                      className="module-row w-full text-left"
+                      style={{ background: 'transparent' }}
+                    >
+                      {isCompleted ? (
+                        <CheckCircle className="icon text-success" />
+                      ) : watchedPercent > 0 ? (
+                        <span className="small !font-bold !text-warning">{watchedPercent}%</span>
+                      ) : (
+                        <span className="small">{index + 1}</span>
+                      )}
+                      <span className="truncate text-text-primary">{lesson.title}</span>
+                      <small>
+                        {lesson.durationSeconds
+                          ? formatDuration(lesson.durationSeconds)
+                          : 'Duração não informada'}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const LessonItem = ({
-  lesson,
-  index,
-  progress,
-  isCurrent,
-  onClick,
-}: {
-  lesson: any;
-  index: number;
-  progress?: any;
-  isCurrent?: boolean;
-  onClick: () => void;
-}) => {
-  const isCompleted = progress?.completed;
-  const watchedPercent =
-    progress && lesson.durationSeconds
-      ? Math.round((progress.watchedSeconds / lesson.durationSeconds) * 100)
-      : 0;
-
-  return (
-    <button
-      onClick={onClick}
-      className={clsx(
-        'flex w-full items-center gap-4 rounded-lg p-4 text-left transition-all',
-        isCurrent
-          ? 'bg-primary/10 border border-primary'
-          : 'border border-border bg-bg-secondary hover:bg-bg-tertiary'
-      )}
-    >
-      {/* Status/Number */}
-      <div
-        className={clsx(
-          'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full',
-          'border-2 transition-colors',
-          isCompleted
-            ? 'border-success bg-success text-white'
-            : watchedPercent > 0
-              ? 'border-warning text-warning'
-              : 'border-border text-text-muted'
-        )}
-      >
-        {isCompleted ? (
-          <CheckCircle className="h-5 w-5" />
-        ) : watchedPercent > 0 ? (
-          <span className="text-xs font-medium">{watchedPercent}%</span>
-        ) : (
-          <span className="text-lg font-light">{index + 1}</span>
-        )}
-      </div>
-
-      {/* Info */}
-      <div className="min-w-0 flex-1">
-        <h4 className="truncate font-medium text-text-primary">{lesson.title}</h4>
-        <div className="mt-1 flex items-center gap-2 text-sm text-text-muted">
-          {lesson.durationSeconds && (
-            <span className="flex items-center gap-1">
-              <Clock className="h-4 w-4" />
-              {formatDuration(lesson.durationSeconds)}
-            </span>
-          )}
-          {progress?.watchedSeconds && (
-            <span className="flex items-center gap-1 text-warning">
-              <Play className="h-4 w-4" />
-              {formatDuration(progress.watchedSeconds)} assistido
-            </span>
-          )}
         </div>
 
-        {/* Mini progress bar */}
-        {!isCompleted && watchedPercent > 0 && (
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-tertiary">
-            <div
-              className="h-full rounded-full bg-warning transition-all duration-300"
-              style={{ width: `${watchedPercent}%` }}
-            />
+        <aside className="card detail-summary">
+          <CourseCover title={course.title} thumbnailUrl={course.thumbnailUrl} />
+          <div className="card-pad">
+            <h2 style={{ fontSize: 22 }}>
+              {coursePercent > 0 ? 'Continue aprendendo' : 'Comece sua jornada'}
+            </h2>
+            <p>
+              {coursePercent > 0
+                ? 'Seu curso está disponível. Retome de onde parou.'
+                : 'Acesse as aulas, acompanhe seu progresso e aprenda no seu ritmo.'}
+            </p>
+
+            {continueLesson ? (
+              <Link
+                to={`/courses/${id}/lessons/${continueLesson.id}`}
+                className="btn primary block"
+              >
+                <Play className="icon" />
+                {coursePercent > 0 ? 'Continuar' : 'Acessar curso'}
+              </Link>
+            ) : (
+              canEdit && (
+                <Link to={`/courses/${id}/lessons`} className="btn primary block">
+                  <Plus className="icon" />
+                  Adicionar aula
+                </Link>
+              )
+            )}
+
+            <div className="check-list">
+              <div>
+                <Users className="icon" />
+                Acesso:{' '}
+                {isOwner ? 'Criador' : course.permission === 'EDIT' ? 'Editor' : 'Visualizador'}
+              </div>
+              <div>
+                {course.isPublic ? <Globe2 className="icon" /> : <Lock className="icon" />}
+                Visibilidade: {course.isPublic ? 'Pública' : 'Privada'}
+              </div>
+              <div>
+                <Play className="icon" />
+                {lessons.length} {lessons.length === 1 ? 'aula no curso' : 'aulas no curso'}
+              </div>
+            </div>
+
+            <small>Acesso e permissões são validados pelo servidor.</small>
           </div>
-        )}
+        </aside>
       </div>
 
-      {/* Chevron */}
-      <ChevronRight className="h-5 w-5 flex-shrink-0 text-text-muted" />
-    </button>
+      <div style={{ height: 48 }} />
+    </div>
   );
-};
-
-const formatDuration = (seconds: number): string => {
-  if (!seconds || seconds < 0) return '0:00';
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-
-  if (hours > 0) {
-    return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  }
-  return `${minutes}:${secs.toString().padStart(2, '0')}`;
 };

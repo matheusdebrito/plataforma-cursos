@@ -393,24 +393,22 @@ interface AuthContextType {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(() => 
-    localStorage.getItem('accessToken')
-  );
+  // Apenas em memória: nunca persistir o access token no localStorage
+  const [accessToken, setAccessToken] = useState<string | null>(() => tokenStore.get());
   const [isLoading, setIsLoading] = useState(true);
 
-  // Inicializa - verifica se tem token e busca user
+  // Inicializa - restaura a sessão via refresh token (cookie httpOnly)
   useEffect(() => {
     const init = async () => {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        try {
-          const { data } = await api.get('/auth/me');
-          setUser(data);
-        } catch {
-          localStorage.removeItem('accessToken');
-        }
+      try {
+        const { accessToken } = await authService.refreshToken();
+        tokenStore.set(accessToken);
+        setUser(await authService.getMe());
+      } catch {
+        tokenStore.clear();
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
     init();
   }, []);
@@ -418,7 +416,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (credentials: LoginDTO) => {
     const { data } = await api.post('/auth/login', credentials);
     const { user, accessToken } = data;
-    localStorage.setItem('accessToken', accessToken);
+    tokenStore.set(accessToken);
     setAccessToken(accessToken);
     setUser(user);
   };
@@ -426,7 +424,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const register = async (data: RegisterDTO) => {
     const { data: response } = await api.post('/auth/register', data);
     const { user, accessToken } = response;
-    localStorage.setItem('accessToken', accessToken);
+    tokenStore.set(accessToken);
     setAccessToken(accessToken);
     setUser(user);
   };
@@ -435,16 +433,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await api.post('/auth/logout');
     } finally {
-      localStorage.removeItem('accessToken');
+      tokenStore.clear();
       setAccessToken(null);
       setUser(null);
     }
   };
 
   const refreshToken = async () => {
-    const { data } = await api.post('/auth/refresh');
-    localStorage.setItem('accessToken', data.accessToken);
-    setAccessToken(data.accessToken);
+    const { accessToken } = await authService.refreshToken();
+    tokenStore.set(accessToken);
   };
 
   return (
@@ -537,7 +534,8 @@ describe('Auth Flow', () => {
 - [ ] JWT_SECRET forte (mín 32 chars, aleatório)
 - [ ] JWT_REFRESH_SECRET diferente do JWT_SECRET
 - [ ] Access token expira em 15min
-- [ ] Refresh token em httpOnly cookie (não localStorage)
+- [x] Refresh token em httpOnly cookie (não localStorage)
+- [x] Access token mantido apenas em memória (nunca localStorage/sessionStorage)
 - [ ] Refresh token rotation implementado
 - [ ] Reuse detection (revoga todos se token reusado)
 - [ ] Bcrypt cost 12+

@@ -33,7 +33,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init-scripts:/docker-entrypoint-initdb.d  # Scripts init opcionais
     ports:
-      - "5432:5432"
+      - "5434:5432"  # host 5434 evita conflito com Postgres local/outros projetos
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d plataforma_cursos"]
       interval: 5s
@@ -408,7 +408,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "5434:5432"  # host 5434 evita conflito com Postgres local/outros projetos
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d plataforma_cursos"]
       interval: 10s
@@ -602,7 +602,7 @@ docker-compose -f docker-compose.prod.yml exec postgres pg_dump -U app plataform
 ### Porta já em uso
 ```bash
 # Verificar o que usa a porta
-lsof -i :5432
+lsof -i :5434
 lsof -i :3001
 lsof -i :5173
 

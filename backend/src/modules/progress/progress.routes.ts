@@ -10,7 +10,7 @@ import { progressRateLimiter } from '../../middlewares/rateLimiter';
 const router = Router();
 
 // Todas protegidas
-router.use(authMiddleware as any);
+router.use(authMiddleware);
 
 // Progresso do curso
 router.get('/courses/:courseId/progress', progressController.getCourseProgress);

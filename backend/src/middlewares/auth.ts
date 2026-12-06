@@ -5,7 +5,6 @@ import jwt from 'jsonwebtoken';
 import { jwtService } from '../config/jwt';
 import { AppError } from '../utils/helpers';
 
-
 /**
  * Middleware obrigatório - exige token válido
  * Usa em todas as rotas protegidas
@@ -30,7 +29,7 @@ export const authMiddleware = async (
       throw new AppError('Tipo de token inválido', 401);
     }
 
-    (req as any).user = { id: payload.sub, login: payload.login };
+    req.user = { id: payload.sub, login: payload.login };
     next();
   } catch (error) {
     if (error instanceof AppError) {
@@ -49,5 +48,3 @@ export const authMiddleware = async (
     return;
   }
 };
-
-

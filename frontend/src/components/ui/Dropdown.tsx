@@ -38,8 +38,16 @@ export const Dropdown = ({
       }
     };
 
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -78,7 +86,7 @@ export const Dropdown = ({
       {isOpen && (
         <div
           className={clsx(
-            'absolute top-full mt-1 min-w-[200px] rounded-lg border border-border bg-bg-primary shadow-lg',
+            'absolute top-full mt-1 min-w-[200px] rounded-lg border border-border bg-bg-secondary shadow-lg',
             'animate-fade-in z-[var(--z-dropdown)] py-1',
             align === 'right' ? 'right-0' : 'left-0'
           )}
@@ -104,11 +112,11 @@ export const Dropdown = ({
                 onClick={() => !item.disabled && handleItemClick(item.value)}
                 className={clsx(
                   'flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm',
-                  'rounded-none focus:bg-bg-secondary focus:outline-none',
+                  'rounded-none focus:bg-bg-primary focus:outline-none',
                   'transition-colors duration-fast',
                   item.danger
                     ? 'text-error hover:bg-error-light'
-                    : 'text-text-primary hover:bg-bg-secondary',
+                    : 'text-text-primary hover:bg-bg-primary',
                   item.disabled && 'cursor-not-allowed opacity-50'
                 )}
                 role="option"
@@ -194,7 +202,7 @@ export const SelectDropdown = ({
           type="button"
           disabled={disabled}
           className={clsx(
-            'w-full rounded-lg border bg-bg-primary px-4 py-2.5',
+            'w-full rounded-md border bg-bg-secondary px-3 py-2.5',
             'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
             'transition-all duration-fast',
             'disabled:cursor-not-allowed disabled:opacity-50',
@@ -222,7 +230,7 @@ export const SelectDropdown = ({
         type="button"
         disabled={disabled}
         className={clsx(
-          'w-full rounded-lg border bg-bg-primary px-4 py-2.5',
+          'w-full rounded-md border bg-bg-secondary px-3 py-2.5',
           'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
           'transition-all duration-fast',
           'disabled:cursor-not-allowed disabled:opacity-50',
@@ -237,7 +245,7 @@ export const SelectDropdown = ({
 
       <div
         ref={dropdownRef}
-        className="animate-fade-in absolute left-0 right-0 top-full z-[var(--z-dropdown)] mt-1 max-h-60 overflow-auto rounded-lg border border-border bg-bg-primary shadow-lg"
+        className="animate-fade-in absolute left-0 right-0 top-full z-[var(--z-dropdown)] mt-1 max-h-60 overflow-auto rounded-md border border-border bg-bg-secondary p-1 shadow-lg"
         role="listbox"
       >
         {items.map((item) => (
@@ -253,8 +261,8 @@ export const SelectDropdown = ({
               'rounded-none focus:bg-bg-secondary focus:outline-none',
               'transition-colors duration-fast',
               value === item.value
-                ? 'bg-primary-light text-primary-text'
-                : 'text-text-primary hover:bg-bg-secondary'
+                ? 'bg-primary-light text-text-primary'
+                : 'text-text-primary hover:bg-bg-primary'
             )}
             role="option"
             aria-selected={value === item.value}

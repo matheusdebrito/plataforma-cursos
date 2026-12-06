@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { coursesService } from '../services/courses';
 import { lessonsService } from '../services/lessons';
+import type { UploadProgressHandler } from '../services/lessons';
 import { progressService } from '../services/progress';
 import { authService } from '../services/auth';
 import type { CourseFormData, LessonFormData } from '../types';
@@ -127,7 +128,13 @@ export const useLesson = (courseId: string, lessonId: string) =>
 export const useCreateLesson = (courseId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: LessonFormData) => lessonsService.create(courseId, data),
+    mutationFn: ({
+      data,
+      onProgress,
+    }: {
+      data: LessonFormData;
+      onProgress?: UploadProgressHandler;
+    }) => lessonsService.create(courseId, data, onProgress),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) }),
   });
 };
@@ -135,8 +142,15 @@ export const useCreateLesson = (courseId: string) => {
 export const useUpdateLesson = (courseId: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ lessonId, data }: { lessonId: string; data: Partial<LessonFormData> }) =>
-      lessonsService.update(courseId, lessonId, data),
+    mutationFn: ({
+      lessonId,
+      data,
+      onProgress,
+    }: {
+      lessonId: string;
+      data: Partial<LessonFormData>;
+      onProgress?: UploadProgressHandler;
+    }) => lessonsService.update(courseId, lessonId, data, onProgress),
     onSuccess: (_, { lessonId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.lessons(courseId) });
       qc.invalidateQueries({ queryKey: queryKeys.lesson(courseId, lessonId) });
@@ -188,6 +202,9 @@ export const useCompleteLesson = () => {
     onSuccess: (_, lessonId) => {
       qc.invalidateQueries({ queryKey: ['courseProgress'] });
       qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+      qc.invalidateQueries({ queryKey: ['lesson'] });
+      qc.invalidateQueries({ queryKey: ['course'] });
+      qc.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 };
@@ -199,6 +216,9 @@ export const useUncompleteLesson = () => {
     onSuccess: (_, lessonId) => {
       qc.invalidateQueries({ queryKey: ['courseProgress'] });
       qc.invalidateQueries({ queryKey: queryKeys.lessonProgress(lessonId) });
+      qc.invalidateQueries({ queryKey: ['lesson'] });
+      qc.invalidateQueries({ queryKey: ['course'] });
+      qc.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 };
