@@ -51,13 +51,14 @@ function App() {
 
       {/* Rotas protegidas com Layout */}
       <Route element={<ProtectedRoute />}>
+        <Route path="/courses/:id/lessons/:lessonId" element={<LessonPlayerPage />} />
+
         <Route element={<Layout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/courses/new" element={<CourseFormPage />} />
           <Route path="/courses/:id" element={<CourseDetailPage />} />
           <Route path="/courses/:id/edit" element={<CourseFormPage />} />
           <Route path="/courses/:id/lessons" element={<LessonsManagerPage />} />
-          <Route path="/courses/:id/lessons/:lessonId" element={<LessonPlayerPage />} />
           <Route path="/courses/:id/share" element={<ShareCoursePage />} />
         </Route>
       </Route>

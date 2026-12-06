@@ -10,11 +10,11 @@ import {
   SkipBack,
   SkipForward,
   ChevronLeft,
-  Clock,
+  ChevronRight,
   CheckCircle,
 } from 'lucide-react';
 import { useCourse, useLesson, useCompleteLesson, useUpdateVideoPosition } from '../hooks/useApi';
-import { Button, Spinner, Badge } from '../components/ui';
+import { Spinner } from '../components/ui';
 import { formatDuration } from '../utils';
 import { clsx } from 'clsx';
 
@@ -38,7 +38,6 @@ export const LessonPlayerPage = () => {
 
   const isCompleted = lesson?.progress?.completed;
 
-  // Carrega posição salva
   useEffect(() => {
     if (lesson?.videoUrl && videoRef.current) {
       const saved = localStorage.getItem(`video_pos_${lessonId}`);
@@ -54,14 +53,10 @@ export const LessonPlayerPage = () => {
     []
   );
 
-  // Atualiza duração quando metadados carregam
   const handleLoadedMetadata = () => {
-    if (videoRef.current) {
-      setDuration(videoRef.current.duration);
-    }
+    if (videoRef.current) setDuration(videoRef.current.duration);
   };
 
-  // Salva posição (debounced)
   const savePosition = (time: number) => {
     if (progressUpdateTimeout.current) clearTimeout(progressUpdateTimeout.current);
     progressUpdateTimeout.current = setTimeout(() => {
@@ -81,9 +76,7 @@ export const LessonPlayerPage = () => {
 
   const handleEnded = () => {
     setIsPlaying(false);
-    if (duration && currentTime >= duration * 0.9) {
-      completeLesson.mutate(lessonId!);
-    }
+    if (duration && currentTime >= duration * 0.9) completeLesson.mutate(lessonId!);
   };
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -100,11 +93,8 @@ export const LessonPlayerPage = () => {
 
   const togglePlay = () => {
     if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
-      }
+      if (isPlaying) videoRef.current.pause();
+      else videoRef.current.play();
       setIsPlaying(!isPlaying);
     }
   };
@@ -128,11 +118,8 @@ export const LessonPlayerPage = () => {
 
   const toggleFullscreen = () => {
     const player = document.querySelector('.video-player-container');
-    if (player && !isFullscreen) {
-      player.requestFullscreen?.();
-    } else if (isFullscreen) {
-      document.exitFullscreen?.();
-    }
+    if (player && !isFullscreen) player.requestFullscreen?.();
+    else if (isFullscreen) document.exitFullscreen?.();
     setIsFullscreen(!isFullscreen);
   };
 
@@ -145,13 +132,9 @@ export const LessonPlayerPage = () => {
     }
   };
 
-  const handleLessonClick = (targetLessonId: string) => {
-    navigate(`/courses/${courseId}/lessons/${targetLessonId}`);
-  };
-
   if (lessonLoading) {
     return (
-      <div className="flex min-h-64 items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <Spinner size="lg" />
       </div>
     );
@@ -160,76 +143,58 @@ export const LessonPlayerPage = () => {
   if (!lesson) {
     return (
       <div className="mx-auto max-w-md py-16 text-center">
-        <h2 className="mb-2 text-xl font-bold text-text-primary">Aula não encontrada</h2>
-        <p className="mb-5 text-sm text-text-muted">
-          A aula que você procura não existe ou foi removida.
-        </p>
-        <Link to={`/courses/${courseId}`}>
-          <Button>Voltar ao curso</Button>
+        <h2 className="mb-2">Aula não encontrada</h2>
+        <p className="mb-5">A aula que você procura não existe ou foi removida.</p>
+        <Link to={`/courses/${courseId}`} className="btn primary">
+          Voltar ao curso
         </Link>
       </div>
     );
   }
 
   const lessons = course?.lessons ?? [];
+  const currentIndex = lessons.findIndex((item) => item.id === lessonId);
   const completedCount = lessons.filter((item) => item.progress?.completed).length;
   const coursePercent = lessons.length ? Math.round((completedCount / lessons.length) * 100) : 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link
-            to={`/courses/${courseId}`}
-            className="grid h-9 w-9 flex-none place-items-center rounded-md border border-border bg-bg-secondary text-text-secondary transition-colors hover:bg-bg-primary hover:text-text-primary"
-            aria-label="Voltar ao curso"
-          >
-            <ChevronLeft className="h-5 w-5" />
+    <div>
+      <header className="lesson-header">
+        <div className="left">
+          <Link to={`/courses/${courseId}`} className="icon-button" aria-label="Voltar ao curso">
+            <ChevronLeft className="icon" />
           </Link>
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold text-text-primary">
-              {course?.title ?? 'Curso'}
-            </p>
-            <p className="truncate text-xs text-text-muted">
-              Aula {Math.max(1, lessons.findIndex((item) => item.id === lessonId) + 1)} de{' '}
-              {lessons.length}
-            </p>
-          </div>
+          <strong>{course?.title ?? 'Curso'}</strong>
         </div>
-
-        <div className="flex items-center gap-3">
-          <span className="hidden text-xs text-text-muted sm:block">
+        <div className="right">
+          <small>
             {completedCount} de {lessons.length} aulas concluídas
-          </span>
-          <div
-            className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-bg-tertiary sm:block"
-            role="progressbar"
-            aria-label="Progresso do curso"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={coursePercent}
-          >
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${coursePercent}%` }}
-            />
+          </small>
+          <div style={{ width: 100 }}>
+            <div className="progress">
+              <span style={{ width: `${coursePercent}%` }} />
+            </div>
           </div>
-          <strong className="text-sm font-bold text-text-primary">{coursePercent}%</strong>
-          {isCompleted && (
-            <Badge variant="success" size="sm">
-              Concluída
-            </Badge>
-          )}
+          <strong>{coursePercent}%</strong>
         </div>
-      </div>
+      </header>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_335px]">
-        <div className="min-w-0 space-y-5">
+      <main className="lesson-layout" id="main-content" tabIndex={-1}>
+        <section className="lesson-main">
+          <div className="breadcrumbs">
+            <Link to={`/courses/${courseId}`}>Meus cursos</Link>
+            <ChevronRight className="icon" />
+            <span>
+              Aula {currentIndex + 1} de {lessons.length}
+            </span>
+          </div>
+
           <div
             className={clsx(
-              'video-player-container relative overflow-hidden rounded-xl bg-[#171717]',
+              'video-player-container player',
               isFullscreen && 'fixed inset-0 z-50 rounded-none'
             )}
+            style={{ display: 'block' }}
           >
             <div className="relative flex aspect-video w-full items-center justify-center">
               <video
@@ -246,15 +211,24 @@ export const LessonPlayerPage = () => {
               />
 
               {!lesson.videoUrl && (
-                <div className="absolute inset-0 flex items-center justify-center text-white">
-                  <div className="text-center">
-                    <span className="mb-1 block text-lg font-semibold">Vídeo não disponível</span>
-                    <p className="text-sm text-white/60">Este vídeo ainda não foi enviado.</p>
-                  </div>
+                <div className="player-content absolute inset-0">
+                  <h2>Vídeo não disponível</h2>
+                  <p>Este vídeo ainda não foi enviado.</p>
                 </div>
               )}
 
-              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4">
+              {!isPlaying && lesson.videoUrl && (
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  className="play absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                  aria-label="Reproduzir"
+                >
+                  <Play className="icon" />
+                </button>
+              )}
+
+              <div className="player-bottom">
                 <div
                   className="relative mb-2.5 h-1.5 cursor-pointer"
                   onClick={handleSeek}
@@ -283,49 +257,45 @@ export const LessonPlayerPage = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4">
-                  <span className="font-mono text-xs text-white/75">
+                <div className="player-tools">
+                  <span>
                     {formatDuration(currentTime)} / {formatDuration(duration)}
                   </span>
-
-                  <div className="flex flex-1 items-center justify-center gap-3">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => skip(-10)}
-                      className="rounded-md p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="p-1 transition-colors hover:text-white"
                       aria-label="Voltar 10 segundos"
                     >
-                      <SkipBack className="h-5 w-5" />
+                      <SkipBack className="icon" />
                     </button>
                     <button
                       type="button"
                       onClick={togglePlay}
-                      className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#171717] shadow-lg transition-colors hover:bg-white/90"
+                      className="p-1 transition-colors hover:text-white"
                       aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
                     >
-                      {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                      {isPlaying ? <Pause className="icon" /> : <Play className="icon" />}
                     </button>
                     <button
                       type="button"
                       onClick={() => skip(10)}
-                      className="rounded-md p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="p-1 transition-colors hover:text-white"
                       aria-label="Avançar 10 segundos"
                     >
-                      <SkipForward className="h-5 w-5" />
+                      <SkipForward className="icon" />
                     </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={toggleMute}
-                      className="rounded-md p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="p-1 transition-colors hover:text-white"
                       aria-label={isMuted ? 'Ativar som' : 'Mutar'}
                     >
                       {isMuted || volume === 0 ? (
-                        <VolumeX className="h-5 w-5" />
+                        <VolumeX className="icon" />
                       ) : (
-                        <Volume2 className="h-5 w-5" />
+                        <Volume2 className="icon" />
                       )}
                     </button>
                     <input
@@ -335,20 +305,16 @@ export const LessonPlayerPage = () => {
                       step="0.1"
                       value={volume}
                       onChange={handleVolumeChange}
-                      className="hidden h-1 w-16 cursor-pointer appearance-none rounded-full bg-white/25 accent-white sm:block [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+                      className="hidden w-20 sm:block"
                       aria-label="Volume"
                     />
                     <button
                       type="button"
                       onClick={toggleFullscreen}
-                      className="rounded-md p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                      className="p-1 transition-colors hover:text-white"
                       aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
                     >
-                      {isFullscreen ? (
-                        <Minimize className="h-5 w-5" />
-                      ) : (
-                        <Maximize className="h-5 w-5" />
-                      )}
+                      {isFullscreen ? <Minimize className="icon" /> : <Maximize className="icon" />}
                     </button>
                   </div>
                 </div>
@@ -356,71 +322,53 @@ export const LessonPlayerPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-text-primary">
-                {lesson.title}
-              </h2>
-              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-text-muted">
-                <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" />
-                  {lesson.durationSeconds
-                    ? formatDuration(lesson.durationSeconds)
-                    : 'Duração não informada'}
-                </span>
-                <span>Aula do curso {course?.title ? `· ${course.title}` : ''}</span>
-              </div>
+          <div className="lesson-title">
+            <div>
+              <h1>{lesson.title}</h1>
+              <p>
+                Aula {currentIndex + 1} · {course?.title}
+                {lesson.durationSeconds ? ` · ${formatDuration(lesson.durationSeconds)}` : ''}
+              </p>
             </div>
-
             {!isCompleted && (
-              <Button
+              <button
+                type="button"
+                className="btn primary"
                 onClick={() => completeLesson.mutate(lessonId!)}
-                loading={completeLesson.isPending}
-                leftIcon={<CheckCircle className="h-4 w-4" />}
-                className="flex-none"
+                disabled={completeLesson.isPending}
               >
-                Marcar como concluída
-              </Button>
+                <CheckCircle className="icon" />
+                {completeLesson.isPending ? 'Salvando...' : 'Marcar como concluída'}
+              </button>
+            )}
+            {isCompleted && (
+              <span className="pill green">
+                <CheckCircle className="icon" style={{ width: 14, height: 14 }} />
+                Aula concluída
+              </span>
             )}
           </div>
 
-          {lesson.description && (
-            <div className="rounded-xl border border-border bg-bg-secondary p-5 shadow-md">
-              <h3 className="text-sm font-bold text-text-primary">Sobre esta aula</h3>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-text-secondary">
-                {lesson.description}
-              </p>
-            </div>
-          )}
-        </div>
+          <div className="tab-content">
+            <h3>Sobre esta aula</h3>
+            <p>{lesson.description || 'Esta aula ainda não possui descrição.'}</p>
+          </div>
+        </section>
 
-        <aside className="rounded-xl border border-border bg-bg-secondary shadow-md">
-          <div className="border-b border-border p-4">
-            <h2 className="text-base font-bold text-text-primary">Conteúdo do curso</h2>
-            <div className="mt-2 flex items-center justify-between text-[11px] text-text-muted">
-              <span>Seu progresso</span>
-              <strong className="text-text-primary">{coursePercent}%</strong>
-            </div>
-            <div
-              className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg-tertiary"
-              role="progressbar"
-              aria-label="Progresso do curso"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={coursePercent}
-            >
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${coursePercent}%` }}
-              />
-            </div>
+        <aside className="lesson-side">
+          <h2>Conteúdo do curso</h2>
+          <div className="progress-row" style={{ marginTop: 10 }}>
+            <span>Seu progresso</span>
+            <strong>{coursePercent}%</strong>
+          </div>
+          <div className="progress">
+            <span style={{ width: `${coursePercent}%` }} />
           </div>
 
-          <div className="max-h-[calc(100vh-260px)] overflow-y-auto">
+          <div className="stack-sm" style={{ marginTop: 15 }}>
             {lessons.map((item, index) => {
-              const itemProgress = item.progress;
-              const itemCompleted = itemProgress?.completed;
-              const itemWatched = itemProgress?.watchedSeconds || 0;
+              const itemCompleted = item.progress?.completed;
+              const itemWatched = item.progress?.watchedSeconds || 0;
               const itemPercent = item.durationSeconds
                 ? Math.round((itemWatched / item.durationSeconds) * 100)
                 : 0;
@@ -430,30 +378,19 @@ export const LessonPlayerPage = () => {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleLessonClick(item.id)}
+                  onClick={() => navigate(`/courses/${courseId}/lessons/${item.id}`)}
+                  className={clsx('lesson-item', isCurrent && 'current')}
                   aria-current={isCurrent ? 'true' : undefined}
-                  className={clsx(
-                    'flex w-full items-center gap-2.5 border-b border-border px-4 py-3 text-left text-xs transition-colors last:border-b-0',
-                    isCurrent
-                      ? 'bg-bg-primary font-bold text-text-primary shadow-[inset_3px_0_0_0_var(--color-accent)]'
-                      : 'text-text-secondary hover:bg-bg-primary'
-                  )}
                 >
                   {itemCompleted ? (
-                    <CheckCircle className="h-4 w-4 flex-none text-success" />
+                    <CheckCircle className="icon done" />
                   ) : (
-                    <span className="grid h-4 w-4 flex-none place-items-center">
-                      {isCurrent ? (
-                        <Play className="h-3.5 w-3.5" />
-                      ) : (
-                        <span className="text-[10px] font-semibold text-text-muted">
-                          {index + 1}
-                        </span>
-                      )}
-                    </span>
+                    <Play className="icon" />
                   )}
-                  <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                  <small className="flex-none text-[10px] text-text-muted">
+                  <span className="truncate">
+                    {index + 1}. {item.title}
+                  </span>
+                  <small>
                     {itemPercent > 0 && !itemCompleted
                       ? `${itemPercent}%`
                       : formatDuration(item.durationSeconds || 0)}
@@ -463,7 +400,7 @@ export const LessonPlayerPage = () => {
             })}
           </div>
         </aside>
-      </div>
+      </main>
     </div>
   );
 };

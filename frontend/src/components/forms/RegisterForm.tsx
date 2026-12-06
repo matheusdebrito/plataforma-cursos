@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Button, Input } from '../ui';
 import { clsx } from 'clsx';
@@ -50,17 +50,12 @@ export const RegisterForm = () => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
 
-    // Validação em tempo real
     const error = validateField(name, value);
     setErrors((prev) => ({ ...prev, [name]: error }));
 
-    // Calcula força da senha
     if (name === 'password') {
       let strength = 0;
       if (value.length >= 8) strength += 25;
@@ -75,7 +70,6 @@ export const RegisterForm = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Valida todos os campos
     const newErrors: Record<string, string> = {};
     Object.keys(formData).forEach((key) => {
       const error = validateField(key, formData[key as keyof typeof formData]);
@@ -93,47 +87,47 @@ export const RegisterForm = () => {
         login: formData.login,
         password: formData.password,
       });
-    } catch (err: any) {
-      if (err.response?.data?.details) {
+    } catch (err: unknown) {
+      const failure = err as {
+        response?: {
+          data?: { details?: Array<{ field: string; message: string }>; error?: string };
+        };
+      };
+      if (failure.response?.data?.details) {
         const fieldErrors: Record<string, string> = {};
-        err.response.data.details.forEach((detail: any) => {
+        failure.response.data.details.forEach((detail) => {
           fieldErrors[detail.field] = detail.message;
         });
         setErrors(fieldErrors);
       } else {
-        setErrors({ form: err.response?.data?.error || 'Erro ao criar conta' });
+        setErrors({ form: failure.response?.data?.error || 'Erro ao criar conta' });
       }
     }
   };
 
-  const getStrengthColor = () => {
+  const strengthColor = () => {
     if (passwordStrength < 25) return 'bg-error';
-    if (passwordStrength < 50) return 'bg-warning';
     if (passwordStrength < 75) return 'bg-warning';
     return 'bg-success';
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} noValidate>
       {errors.form && (
-        <div
-          className="border-error/30 rounded-md border bg-error-light p-3.5 text-sm text-error-text"
-          role="alert"
-        >
+        <p className="field-error mb-4" role="alert">
           {errors.form}
-        </div>
+        </p>
       )}
 
       <Input
-        label="Nome Completo"
+        label="Nome completo"
         name="name"
         type="text"
         value={formData.name}
         onChange={handleChange}
-        placeholder="Seu nome completo"
+        placeholder="Seu nome"
         autoComplete="name"
         error={errors.name}
-        fullWidth
       />
 
       <Input
@@ -146,7 +140,6 @@ export const RegisterForm = () => {
         autoComplete="username"
         error={errors.login}
         helperText="Apenas letras, números, ponto, underscore e hífen"
-        fullWidth
       />
 
       <div className="relative">
@@ -159,85 +152,60 @@ export const RegisterForm = () => {
           placeholder="Crie uma senha forte"
           autoComplete="new-password"
           error={errors.password}
-          helperText="Mínimo 8 caracteres, maiúscula, minúscula, número e símbolo"
-          fullWidth
         />
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-[38px] text-text-muted transition-colors hover:text-text-primary"
+          className="absolute right-2 top-[30px] text-text-muted transition-colors hover:text-text-primary"
           aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
         >
-          {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
 
-      {/* Password Strength Meter */}
       {formData.password && (
-        <div className="space-y-1">
-          <div className="h-2 overflow-hidden rounded-full bg-bg-tertiary">
-            <div
-              className={clsx(
-                'h-full rounded-full transition-all duration-300',
-                getStrengthColor()
-              )}
-              style={{ width: `${passwordStrength}%` }}
-            />
+        <div className="mb-4">
+          <div className="progress">
+            <span className={clsx(strengthColor())} style={{ width: `${passwordStrength}%` }} />
           </div>
-          <p className="text-xs text-text-muted">Força da senha: {Math.round(passwordStrength)}%</p>
+          <p className="small mt-1">Força da senha: {Math.round(passwordStrength)}%</p>
         </div>
       )}
 
       <div className="relative">
         <Input
-          label="Confirmar Senha"
+          label="Confirmar senha"
           name="confirmPassword"
           type={showConfirmPassword ? 'text' : 'password'}
           value={formData.confirmPassword}
           onChange={handleChange}
-          placeholder="Confirme sua senha"
+          placeholder="Digite a senha novamente"
           autoComplete="new-password"
           error={errors.confirmPassword}
-          fullWidth
         />
         <button
           type="button"
           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-          className="absolute right-3 top-[38px] text-text-muted transition-colors hover:text-text-primary"
+          className="absolute right-2 top-[30px] text-text-muted transition-colors hover:text-text-primary"
           aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
         >
-          {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
 
-      {errors.confirmPassword && (
-        <div className="flex items-center gap-2 text-sm text-error">
-          <svg className="h-4 w-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 11-2 0 1 1 0 012 0z"
-              clipRule="evenodd"
-            />
-          </svg>
-          {errors.confirmPassword}
-        </div>
-      )}
-
-      <Button type="submit" fullWidth size="lg" loading={isLoading}>
-        {isLoading ? (
-          <>
-            <Loader2 className="h-5 w-5" />
-            Criando conta...
-          </>
-        ) : (
-          'Criar conta'
-        )}
+      <Button
+        type="submit"
+        fullWidth
+        loading={isLoading}
+        rightIcon={<ArrowRight className="h-4 w-4" />}
+      >
+        Criar conta
       </Button>
 
-      <p className="text-center text-[13px] text-text-muted">
+      <p className="auth-footer">
         Já tem conta?{' '}
-        <Link to="/login" className="font-semibold text-text-primary hover:underline">
-          Faça login
+        <Link to="/login" className="text-link">
+          Entrar
         </Link>
       </p>
     </form>

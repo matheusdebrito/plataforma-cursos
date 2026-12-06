@@ -20,9 +20,10 @@ src/
 ├── contexts/
 │   └── ThemeContext.tsx      # Provider + hook useTheme
 ├── styles/
-│   ├── variables.css         # CSS Custom Properties (light)
+│   ├── variables.css         # CSS Custom Properties (light) + aliases da referência
 │   ├── themes.css            # Override .dark { ... }
-│   └── globals.css           # Importa variables + themes + tailwind
+│   ├── reference.css         # CSS portado de layout-plataforma-cursos-preto.html
+│   └── globals.css           # Base + utilitários (importado antes do reference.css)
 ├── components/layout/
 │   └── ThemeToggle.tsx       # Botão sol/lua
 └── hooks/

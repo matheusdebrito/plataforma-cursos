@@ -28,20 +28,15 @@ export const ShareCoursePage = () => {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link
-          to={`/courses/${id}`}
-          className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-text-muted transition-colors hover:text-text-primary"
-        >
-          <ChevronLeft className="h-4 w-4" /> Voltar ao curso
-        </Link>
-        <h1 className="text-[27px] font-extrabold tracking-[-0.04em] text-text-primary sm:text-[31px]">
-          Compartilhar curso
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Gerencie quem pode visualizar ou editar este curso.
-        </p>
+    <div>
+      <div className="app-head">
+        <div>
+          <Link to={`/courses/${id}`} className="text-link small">
+            <ChevronLeft className="icon" /> Voltar ao curso
+          </Link>
+          <h1 style={{ marginTop: 6 }}>Compartilhar curso</h1>
+          <p>Gerencie quem pode visualizar ou editar este curso.</p>
+        </div>
       </div>
 
       <ShareCourseForm />

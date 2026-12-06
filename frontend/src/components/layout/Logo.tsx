@@ -4,7 +4,7 @@ import { clsx } from 'clsx';
 
 interface LogoProps {
   to?: string;
-  compact?: boolean;
+  short?: boolean;
   invert?: boolean;
   className?: string;
   onClick?: () => void;
@@ -12,7 +12,7 @@ interface LogoProps {
 
 export const Logo = ({
   to = '/',
-  compact = false,
+  short = false,
   invert = false,
   className,
   onClick,
@@ -21,26 +21,23 @@ export const Logo = ({
     to={to}
     onClick={onClick}
     aria-label="Plataforma de Cursos — início"
-    className={clsx('inline-flex items-center gap-2.5', className)}
+    className={clsx('logo', className)}
+    style={invert ? { color: '#fff' } : undefined}
   >
     <span
-      className={clsx(
-        'grid h-8 w-8 flex-none place-items-center rounded-[10px]',
-        invert ? 'bg-white text-[#171717]' : 'bg-primary text-primary-text'
-      )}
-      aria-hidden="true"
+      className="logo-mark"
+      style={invert ? { background: '#fff', color: '#171717' } : undefined}
     >
-      <BookOpen className="h-[18px] w-[18px]" strokeWidth={2.1} />
+      <BookOpen className="icon" strokeWidth={2} />
     </span>
-    {!compact && (
-      <span
-        className={clsx(
-          'text-[19px] font-extrabold leading-none tracking-[-0.04em]',
-          invert ? 'text-white' : 'text-text-primary'
-        )}
-      >
-        Plataforma <span className="font-medium">de Cursos</span>
-      </span>
-    )}
+    <span>
+      {short ? (
+        'Plataforma'
+      ) : (
+        <>
+          Plataforma <span className="font-medium">de Cursos</span>
+        </>
+      )}
+    </span>
   </Link>
 );

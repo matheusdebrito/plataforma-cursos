@@ -24,46 +24,40 @@ export const Header = ({ onOpenSidebar, sidebarOpen }: HeaderProps) => {
   const { user, logout } = useAuth();
   const location = useLocation();
 
-  const handleUserAction = (value: string) => {
-    if (value === 'logout') void logout();
-  };
-
   return (
-    <header className="sticky top-0 z-[var(--z-sticky)] flex h-[69px] items-center justify-between gap-3 border-b border-border bg-bg-secondary px-4 sm:px-6 lg:px-8">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="appbar">
+      <div className="appbar-title">
         <button
           type="button"
           onClick={onOpenSidebar}
-          className="grid h-9 w-9 flex-none place-items-center rounded-md border border-border bg-bg-secondary text-text-secondary transition-colors hover:bg-bg-primary hover:text-text-primary lg:hidden"
+          className="icon-button mobile-toggle"
           aria-label="Abrir menu"
           aria-controls="app-sidebar"
           aria-expanded={sidebarOpen}
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-4 w-4" />
         </button>
-        <p className="truncate text-[15px] font-bold text-text-primary">
-          {getPageTitle(location.pathname)}
-        </p>
+        {getPageTitle(location.pathname)}
       </div>
 
-      <div className="flex flex-none items-center gap-2 sm:gap-3">
+      <div className="appbar-right">
         <ThemeToggle />
 
         <Dropdown
           trigger={
-            <span className="flex items-center gap-2 rounded-md px-1.5 py-1.5 transition-colors hover:bg-bg-primary sm:px-2">
+            <span className="person cursor-pointer">
               <span className="sr-only">Menu do usuário</span>
               <Avatar src={user?.avatarUrl} name={user?.name || user?.login} size="sm" />
-              <span className="hidden max-w-[140px] truncate text-sm font-semibold text-text-primary sm:block">
-                {user?.name || user?.login}
-              </span>
-              <ChevronDown className="hidden h-4 w-4 text-text-muted sm:block" />
+              <small className="!text-[12px] !font-semibold !text-text-primary">
+                {user?.name?.split(' ')[0] || user?.login}
+              </small>
+              <ChevronDown className="h-3.5 w-3.5 text-text-muted" />
             </span>
           }
           items={[
             { label: 'Sair', value: 'logout', icon: <LogOut className="h-4 w-4" />, danger: true },
           ]}
-          onSelect={handleUserAction}
+          onSelect={(value) => value === 'logout' && void logout()}
           align="right"
         />
       </div>

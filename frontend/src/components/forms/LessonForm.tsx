@@ -200,14 +200,11 @@ export const LessonForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} noValidate>
       {errors.form && (
-        <div
-          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
-          role="alert"
-        >
+        <p className="field-error mb-4" role="alert">
           {errors.form}
-        </div>
+        </p>
       )}
 
       <Input
@@ -232,15 +229,13 @@ export const LessonForm = ({
         fullWidth
       />
 
-      <div>
-        <label className="mb-1.5 block text-[13px] font-bold text-text-primary">
-          Ordem da aula
-        </label>
+      <div className="field">
+        <label htmlFor="lesson-order">Ordem da aula</label>
         <select
+          id="lesson-order"
           name="orderIndex"
           value={formData.orderIndex}
           onChange={handleChange}
-          className="h-11 w-full rounded-md border border-border bg-bg-secondary px-3 text-[15px] text-text-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus"
         >
           {[...Array(50)].map((_, i) => (
             <option key={i} value={i}>
@@ -251,8 +246,8 @@ export const LessonForm = ({
       </div>
 
       {/* Video Upload */}
-      <div className="space-y-3">
-        <label className="block text-[13px] font-bold text-text-primary">Vídeo da aula</label>
+      <div className="field">
+        <label htmlFor="video-upload">Vídeo da aula</label>
 
         <div className="flex flex-col gap-4 md:flex-row">
           {/* Preview */}
@@ -267,7 +262,7 @@ export const LessonForm = ({
                 <button
                   type="button"
                   onClick={removeVideo}
-                  className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white transition-colors hover:bg-black/70"
+                  className="icon-button absolute right-1 top-1"
                   aria-label="Remover vídeo"
                 >
                   <X className="h-4 w-4" />
@@ -276,7 +271,7 @@ export const LessonForm = ({
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-2">
                 <FileVideo className="h-10 w-10 text-text-muted" />
-                <span className="text-sm text-text-muted">Sem vídeo</span>
+                <span className="small">Sem vídeo</span>
               </div>
             )}
           </div>
@@ -288,23 +283,19 @@ export const LessonForm = ({
               onDragLeave={handleVideoDragLeave}
               onDrop={handleVideoDrop}
               className={clsx(
-                'flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed px-6 py-4 transition-colors',
-                isDragging && 'bg-primary-light/60 border-primary',
-                !isDragging &&
-                  (videoFile || existingVideo
-                    ? 'border-border'
-                    : 'hover:border-text-muted/50 border-border hover:bg-bg-primary')
+                'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-4 transition-colors',
+                isDragging ? 'border-primary bg-primary-light' : 'border-border hover:bg-bg-primary'
               )}
             >
-              <Video className="mb-2 h-10 w-10 text-text-muted" />
-              <span className="text-sm text-text-secondary">
+              <Video className="mb-2 h-8 w-8 text-text-muted" />
+              <span className="text-[13px] font-semibold">
                 {isDragging
                   ? 'Solte o vídeo aqui'
                   : videoFile || existingVideo
                     ? 'Clique para alterar'
                     : 'Clique ou arraste um vídeo'}
               </span>
-              <p className="mt-1 text-xs text-text-muted">MP4, WebM, MOV • Máx. 500MB</p>
+              <span className="small mt-1">MP4, WebM, MOV · máx. 500MB</span>
               <input
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime"
@@ -314,20 +305,21 @@ export const LessonForm = ({
               />
             </label>
 
-            {errors.video && <p className="mt-2 text-sm text-error">{errors.video}</p>}
+            {errors.video && (
+              <p className="field-error mt-2" role="alert">
+                {errors.video}
+              </p>
+            )}
 
             {/* Progress Bar */}
             {((isLoading && Boolean(videoFile)) || uploadProgress > 0) && (
               <div className="mt-3 w-full">
-                <div className="mb-1 flex justify-between text-xs text-text-muted">
+                <div className="progress-row">
                   <span>Enviando vídeo...</span>
-                  <span>{Math.round(uploadProgress)}%</span>
+                  <strong>{Math.round(uploadProgress)}%</strong>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-bg-tertiary">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-300"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
+                <div className="progress">
+                  <span style={{ width: `${uploadProgress}%` }} />
                 </div>
               </div>
             )}
@@ -335,7 +327,7 @@ export const LessonForm = ({
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 border-t border-border pt-5">
+      <div className="modal-actions" style={{ marginTop: 20 }}>
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>

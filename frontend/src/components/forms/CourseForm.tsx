@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Loader2, X, Camera, Globe2, Lock } from 'lucide-react';
+import { Camera, Globe2, Loader2, Lock, X } from 'lucide-react';
 import { useCourse, useCreateCourse, useUpdateCourse } from '../../hooks/useApi';
 import type { CourseFormData } from '../../types';
-import { Button, Card, Input, Textarea, AccessDenied } from '../ui';
+import { AccessDenied, Input, Textarea } from '../ui';
 
 export const CourseForm = () => {
   const navigate = useNavigate();
@@ -25,7 +25,6 @@ export const CourseForm = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  // Carrega dados do curso se estiver editando
   useEffect(() => {
     if (course) {
       setFormData({
@@ -131,7 +130,7 @@ export const CourseForm = () => {
   if (isEditing && isLoadingCourse) {
     return (
       <div className="flex justify-center py-16">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -152,35 +151,27 @@ export const CourseForm = () => {
   const previewUrl = thumbnailPreview || existingThumbnail;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+    <form onSubmit={handleSubmit} noValidate>
       {errors.form && (
-        <div
-          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
-          role="alert"
-        >
+        <p className="field-error mb-4" role="alert">
           {errors.form}
-        </div>
+        </p>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-        <Card padding="none">
-          <div className="border-b border-border px-5 py-4">
-            <h2 className="text-lg font-bold text-text-primary">Informações gerais</h2>
-            <p className="mt-0.5 text-xs text-text-muted">
-              Dados que aparecem para quem acessa o curso.
-            </p>
-          </div>
-          <div className="space-y-4 p-5">
+      <div className="editor-layout">
+        <div className="stack">
+          <section className="card card-pad">
+            <h3 style={{ marginBottom: 18 }}>Informações gerais</h3>
+
             <Input
               label="Título do curso"
               name="title"
               type="text"
               value={formData.title}
               onChange={handleChange}
-              placeholder="Ex: Introdução ao TypeScript"
+              placeholder="Ex.: Fundamentos de programação"
               error={errors.title}
               maxLength={200}
-              fullWidth
             />
 
             <Textarea
@@ -188,117 +179,97 @@ export const CourseForm = () => {
               name="description"
               value={formData.description}
               onChange={handleChange}
-              placeholder="Descreva o que os alunos vão aprender..."
+              placeholder="Descreva os objetivos e o conteúdo do curso"
               rows={5}
-              fullWidth
             />
-          </div>
-        </Card>
 
-        <div className="space-y-5">
-          <Card padding="none">
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="text-lg font-bold text-text-primary">Publicação</h2>
+            <div className="check" style={{ marginTop: 6 }}>
+              {formData.isPublic ? <Globe2 className="icon" /> : <Lock className="icon" />}
+              <span>
+                {formData.isPublic
+                  ? 'Curso público: qualquer pessoa com o link pode visualizar.'
+                  : 'Curso privado: somente você e quem você compartilhar tem acesso.'}
+              </span>
             </div>
-            <div className="p-5">
-              <label
-                htmlFor="isPublic"
-                className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-4 transition-colors hover:bg-bg-primary"
-              >
-                <input
-                  type="checkbox"
-                  name="isPublic"
-                  id="isPublic"
-                  checked={formData.isPublic}
-                  onChange={handleChange}
-                  className="mt-0.5 h-4 w-4 flex-none rounded border-border text-primary accent-primary focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-bg-secondary"
-                />
-                <span>
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">
-                    {formData.isPublic ? (
-                      <Globe2 className="h-4 w-4" />
-                    ) : (
-                      <Lock className="h-4 w-4" />
-                    )}
-                    Curso público
-                  </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-text-muted">
-                    {formData.isPublic
-                      ? 'Qualquer pessoa com o link pode visualizar este curso.'
-                      : 'Somente você e as pessoas com quem compartilhar terão acesso.'}
-                  </span>
-                </span>
-              </label>
-            </div>
-          </Card>
+          </section>
+        </div>
 
-          <Card padding="none">
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="text-lg font-bold text-text-primary">Capa do curso</h2>
-            </div>
-            <div className="space-y-3 p-5">
-              <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-border bg-bg-tertiary">
-                {previewUrl ? (
-                  <>
-                    <img
-                      src={previewUrl}
-                      alt="Prévia da capa do curso"
-                      className="h-full w-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={removeThumbnail}
-                      className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
-                      aria-label="Remover capa"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </>
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-1.5 text-text-muted">
-                    <Camera className="h-8 w-8" />
-                    <span className="text-xs">Sem capa</span>
-                  </div>
-                )}
-              </div>
+        <div className="stack">
+          <section className="card card-pad">
+            <h3 style={{ marginBottom: 14 }}>Publicação</h3>
+            <label className="check" htmlFor="isPublic" style={{ margin: '0 0 12px' }}>
+              <input
+                type="checkbox"
+                name="isPublic"
+                id="isPublic"
+                checked={formData.isPublic}
+                onChange={handleChange}
+              />
+              Tornar curso público
+            </label>
+            <p className="small">
+              Revise as informações e o conteúdo antes de disponibilizar o curso.
+            </p>
+          </section>
 
-              <label
-                htmlFor="thumbnail-upload"
-                className="hover:border-text-muted/50 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border px-4 py-4 text-center transition-colors hover:bg-bg-primary"
-              >
-                <Camera className="mb-1.5 h-6 w-6 text-text-muted" />
-                <span className="text-sm font-semibold text-text-secondary">
-                  {previewUrl ? 'Clique para alterar' : 'Clique para enviar uma imagem'}
-                </span>
-                <span className="mt-0.5 text-[11px] text-text-muted">
-                  PNG, JPG ou WebP · máx. 5MB · 16:9
-                </span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleThumbnailChange}
-                  className="hidden"
-                  id="thumbnail-upload"
-                />
-              </label>
+          <section className="card card-pad">
+            <h3 style={{ marginBottom: 14 }}>Capa do curso</h3>
 
-              {errors.thumbnail && (
-                <p className="text-sm text-error" role="alert">
-                  {errors.thumbnail}
-                </p>
+            <div
+              className="cert-art"
+              style={{ position: 'relative', overflow: 'hidden', height: 145 }}
+            >
+              {previewUrl ? (
+                <>
+                  <img
+                    src={previewUrl}
+                    alt="Prévia da capa do curso"
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={removeThumbnail}
+                    className="icon-button absolute right-2 top-2"
+                    aria-label="Remover capa"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Camera className="icon" />
+                  <small>Prévia da capa</small>
+                </>
               )}
             </div>
-          </Card>
+
+            <div className="field" style={{ marginTop: 12 }}>
+              <label htmlFor="thumbnail-upload">Selecionar imagem</label>
+              <input
+                id="thumbnail-upload"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleThumbnailChange}
+              />
+            </div>
+
+            {errors.thumbnail && (
+              <p className="field-error" role="alert">
+                {errors.thumbnail}
+              </p>
+            )}
+            <small>PNG, JPG ou WebP · máx. 5MB · recomendado 16:9.</small>
+          </section>
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-        <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+      <div className="editor-actions">
+        <button type="button" className="btn secondary" onClick={() => navigate(-1)}>
           Cancelar
-        </Button>
-        <Button type="submit" loading={isLoading}>
-          {isEditing ? 'Salvar alterações' : 'Criar curso'}
-        </Button>
+        </button>
+        <button type="submit" className="btn primary" disabled={isLoading}>
+          {isLoading ? 'Salvando...' : isEditing ? 'Salvar curso' : 'Criar curso'}
+        </button>
       </div>
     </form>
   );

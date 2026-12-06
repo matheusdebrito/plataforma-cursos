@@ -25,12 +25,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const helperId = helperText ? `${inputId}-helper` : undefined;
 
     return (
-      <div className={clsx('w-full', fullWidth && 'max-w-full')}>
-        {label && (
-          <label htmlFor={inputId} className="mb-1.5 block text-[13px] font-bold text-text-primary">
-            {label}
-          </label>
-        )}
+      <div
+        className={clsx('field', leftIcon && 'has-icon', rightIcon && 'has-right')}
+        style={{ width: fullWidth ? '100%' : undefined }}
+      >
+        {label && <label htmlFor={inputId}>{label}</label>}
         <div className="relative">
           {leftIcon && (
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-text-muted">
@@ -40,16 +39,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
-            className={clsx(
-              'h-11 w-full rounded-md border bg-bg-secondary px-3 text-[15px] text-text-primary placeholder:text-text-muted',
-              'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
-              'transition-all duration-fast',
-              'disabled:cursor-not-allowed disabled:opacity-50',
-              leftIcon && 'pl-10',
-              rightIcon && 'pr-10',
-              error ? 'border-error focus:ring-error' : 'border-border',
-              className
-            )}
+            className={className}
             aria-invalid={error ? 'true' : 'false'}
             aria-describedby={clsx(errorId, helperId)}
             {...props}
@@ -61,12 +51,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && (
-          <p id={errorId} className="mt-1.5 text-sm text-error" role="alert">
+          <p id={errorId} className="field-error" role="alert">
             {error}
           </p>
         )}
         {helperText && !error && (
-          <p id={helperId} className="mt-1.5 text-sm text-text-muted">
+          <p id={helperId} className="small">
             {helperText}
           </p>
         )}
@@ -77,7 +67,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
 Input.displayName = 'Input';
 
-// Textarea Component
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   error?: string;
@@ -92,37 +81,23 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     const helperId = helperText ? `${textareaId}-helper` : undefined;
 
     return (
-      <div className={clsx('w-full', fullWidth && 'max-w-full')}>
-        {label && (
-          <label
-            htmlFor={textareaId}
-            className="mb-1.5 block text-[13px] font-bold text-text-primary"
-          >
-            {label}
-          </label>
-        )}
+      <div className="field" style={{ width: fullWidth ? '100%' : undefined }}>
+        {label && <label htmlFor={textareaId}>{label}</label>}
         <textarea
           ref={ref}
           id={textareaId}
-          className={clsx(
-            'w-full rounded-md border bg-bg-secondary px-3 py-2.5 text-[15px] text-text-primary placeholder:text-text-muted',
-            'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
-            'min-h-[100px] resize-y transition-all duration-fast',
-            'disabled:cursor-not-allowed disabled:opacity-50',
-            error ? 'border-error focus:ring-error' : 'border-border',
-            className
-          )}
+          className={className}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={clsx(errorId, helperId)}
           {...props}
         />
         {error && (
-          <p id={errorId} className="mt-1.5 text-sm text-error" role="alert">
+          <p id={errorId} className="field-error" role="alert">
             {error}
           </p>
         )}
         {helperText && !error && (
-          <p id={helperId} className="mt-1.5 text-sm text-text-muted">
+          <p id={helperId} className="small">
             {helperText}
           </p>
         )}
@@ -133,7 +108,6 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
 Textarea.displayName = 'Textarea';
 
-// Select Component
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
@@ -153,26 +127,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const helperId = helperText ? `${selectId}-helper` : undefined;
 
     return (
-      <div className={clsx('w-full', fullWidth && 'max-w-full')}>
-        {label && (
-          <label
-            htmlFor={selectId}
-            className="mb-1.5 block text-[13px] font-bold text-text-primary"
-          >
-            {label}
-          </label>
-        )}
+      <div className="field" style={{ width: fullWidth ? '100%' : undefined }}>
+        {label && <label htmlFor={selectId}>{label}</label>}
         <select
           ref={ref}
           id={selectId}
-          className={clsx(
-            'h-11 w-full rounded-md border bg-bg-secondary px-3 text-[15px] text-text-primary',
-            'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-border-focus',
-            'appearance-none transition-all duration-fast',
-            'disabled:cursor-not-allowed disabled:opacity-50',
-            error ? 'border-error focus:ring-error' : 'border-border',
-            className
-          )}
+          className={className}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={clsx(errorId, helperId)}
           {...props}
@@ -189,12 +149,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error && (
-          <p id={errorId} className="mt-1.5 text-sm text-error" role="alert">
+          <p id={errorId} className="field-error" role="alert">
             {error}
           </p>
         )}
         {helperText && !error && (
-          <p id={helperId} className="mt-1.5 text-sm text-text-muted">
+          <p id={helperId} className="small">
             {helperText}
           </p>
         )}

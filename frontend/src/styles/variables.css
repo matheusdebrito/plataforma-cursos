@@ -69,4 +69,19 @@
   /* === Layout === */
   --sidebar-width: 244px;
   --appbar-height: 69px;
+
+  /* === Aliases da referência visual === */
+  --bg: var(--color-bg-primary);
+  --surface: var(--color-bg-secondary);
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --line: var(--color-border);
+  --brand: var(--color-accent);
+  --brand-dark: var(--color-accent-hover);
+  --brand-contrast: var(--color-accent-text);
+  --soft: var(--color-bg-tertiary);
+  --green: var(--color-success);
+  --shadow: var(--shadow-md);
+  --radius: var(--radius-xl);
+  --sidebar: 244px;
 }

@@ -1,6 +1,6 @@
 # Plataforma de Cursos
 
-Sistema web para criação e gerenciamento de cursos online com aulas em vídeo, compartilhamento de cursos com permissões e rastreamento de progresso do usuário.
+Sistema web para criação e gerenciamento de cursos online com aulas em vídeo, compartilhamento de cursos com permissões e rastreamento de progresso do usuário. A interface segue o layout de referência `layout-plataforma-cursos-preto.html` (tema claro, identidade preta).
 
 ## Stack
 

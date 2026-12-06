@@ -16,14 +16,14 @@ export const AccessDenied = ({
   backTo = '/',
   backLabel = 'Voltar à visão geral',
 }: AccessDeniedProps) => (
-  <Card>
-    <CardContent className="py-14 text-center">
-      <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-bg-tertiary text-text-primary">
-        <Lock className="h-6 w-6" />
+  <Card padding="none">
+    <CardContent className="empty">
+      <span className="stat-icon">
+        <Lock className="icon" />
       </span>
-      <h2 className="mt-4 text-lg font-bold text-text-primary">{title}</h2>
-      <p className="mx-auto mt-1.5 max-w-md text-sm text-text-muted">{message}</p>
-      <Link to={backTo} className="mt-5 inline-block">
+      <h2>{title}</h2>
+      <p>{message}</p>
+      <Link to={backTo}>
         <Button variant="secondary">{backLabel}</Button>
       </Link>
     </CardContent>

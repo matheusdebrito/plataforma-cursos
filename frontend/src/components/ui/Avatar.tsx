@@ -1,20 +1,22 @@
 import { clsx } from 'clsx';
 
-// ==========================================
-// Shared Constants (defined once, used by both Avatar and AvatarGroup)
-// ==========================================
-const sizeStyles = {
-  xs: 'w-6 h-6 text-xs',
-  sm: 'w-8 h-8 text-sm',
-  md: 'w-10 h-10 text-base',
-  lg: 'w-12 h-12 text-lg',
-  xl: 'w-16 h-16 text-xl',
-};
+const sizeClasses = {
+  xs: 'xs',
+  sm: 'sm',
+  md: 'md',
+  lg: 'lg',
+  xl: 'xl',
+} as const;
 
-const shapeStyles = {
-  circle: 'rounded-full',
-  square: 'rounded-lg',
-};
+interface AvatarProps {
+  src?: string | null;
+  alt?: string;
+  name?: string;
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  shape?: 'circle' | 'square';
+  status?: 'online' | 'offline' | 'busy' | 'away';
+  className?: string;
+}
 
 const statusStyles = {
   online: 'bg-success',
@@ -31,22 +33,6 @@ const statusSizeStyles = {
   xl: 'w-4 h-4',
 };
 
-// Gera cor neutra para fallback do avatar (identidade preto/branco)
-const getColorFromName = (_str: string) => 'var(--color-bg-tertiary)';
-
-// ==========================================
-// Avatar Component
-// ==========================================
-interface AvatarProps {
-  src?: string | null;
-  alt?: string;
-  name?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  shape?: 'circle' | 'square';
-  status?: 'online' | 'offline' | 'busy' | 'away';
-  className?: string;
-}
-
 export const Avatar = ({
   src,
   alt,
@@ -58,13 +44,11 @@ export const Avatar = ({
 }: AvatarProps) => {
   const initials = name
     ?.split(' ')
+    .filter(Boolean)
     .map((part) => part[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);
-
-  const bgColor = getColorFromName(name ?? '');
-  const textColor = 'var(--color-text-primary)';
 
   return (
     <div className={clsx('relative inline-flex', className)}>
@@ -72,25 +56,21 @@ export const Avatar = ({
         <img
           src={src}
           alt={alt || name || 'Avatar'}
-          className={clsx('object-cover', sizeStyles[size], shapeStyles[shape])}
+          className={clsx(
+            'object-cover',
+            sizeClasses[size],
+            shape === 'circle' ? 'rounded-full' : 'rounded-lg',
+            'avatar'
+          )}
+          style={{ objectFit: 'cover' }}
         />
       ) : (
-        <div
-          className={clsx(
-            'flex select-none items-center justify-center font-semibold',
-            sizeStyles[size],
-            shapeStyles[shape]
-          )}
-          style={{ backgroundColor: bgColor, color: textColor }}
-        >
-          {initials}
-        </div>
+        <div className={clsx('avatar', sizeClasses[size])}>{initials}</div>
       )}
       {status && (
         <span
           className={clsx(
-            'absolute bottom-0 right-0 border-2 border-bg-primary',
-            'rounded-full',
+            'absolute bottom-0 right-0 rounded-full border-2 border-bg-secondary',
             statusStyles[status],
             statusSizeStyles[size]
           )}
@@ -100,9 +80,6 @@ export const Avatar = ({
   );
 };
 
-// ==========================================
-// AvatarGroup Component (para mostrar múltiplos avatares sobrepostos)
-// ==========================================
 interface AvatarGroupProps {
   avatars: Array<{ src?: string; name?: string; alt?: string }>;
   max?: number;
@@ -116,28 +93,18 @@ export const AvatarGroup = ({ avatars, max = 5, size = 'md', className }: Avatar
 
   return (
     <div className={clsx('flex -space-x-2', className)}>
-      {visibleAvatars.map((avatar, index) => {
-        return (
-          <Avatar
-            key={index}
-            src={avatar.src}
-            name={avatar.name}
-            alt={avatar.alt}
-            size={size}
-            className="ring-2 ring-bg-primary"
-          />
-        );
-      })}
+      {visibleAvatars.map((avatar, index) => (
+        <Avatar
+          key={index}
+          src={avatar.src}
+          name={avatar.name}
+          alt={avatar.alt}
+          size={size}
+          className="ring-2 ring-bg-secondary"
+        />
+      ))}
       {remainingCount > 0 && (
-        <div
-          className={clsx(
-            'flex items-center justify-center font-medium',
-            'border-2 border-bg-primary',
-            sizeStyles[size],
-            shapeStyles.circle,
-            'bg-bg-tertiary text-text-muted'
-          )}
-        >
+        <div className={clsx('avatar', sizeClasses[size], 'border-2 border-bg-secondary')}>
           +{remainingCount}
         </div>
       )}

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ChevronLeft, Clock, Edit, Plus, Trash2, Video } from 'lucide-react';
-import { Button, Card, CardContent, Modal, Spinner, AccessDenied } from '../components/ui';
+import { ArrowDown, ArrowUp, ChevronLeft, Edit, Plus, Trash2, Video } from 'lucide-react';
+import { AccessDenied, Button, Modal, Spinner } from '../components/ui';
 import { LessonForm } from '../components/forms';
 import { useCourse, useDeleteLesson, useLessons, useReorderLessons } from '../hooks/useApi';
 import type { Lesson } from '../types';
 import { formatDuration } from '../utils';
-import { clsx } from 'clsx';
 
 type ApiFailure = { response?: { data?: { error?: string } } };
 
@@ -81,149 +80,122 @@ export const LessonsManagerPage = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <div className="app-head">
         <div>
-          <Link
-            to={`/courses/${courseId}`}
-            className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-text-muted transition-colors hover:text-text-primary"
-          >
-            <ChevronLeft className="h-4 w-4" /> Voltar ao curso
+          <Link to={`/courses/${courseId}`} className="text-link small">
+            <ChevronLeft className="icon" /> Voltar ao curso
           </Link>
-          <h1 className="text-[27px] font-extrabold tracking-[-0.04em] text-text-primary sm:text-[31px]">
-            Gerenciar aulas
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
+          <h1 style={{ marginTop: 6 }}>Gerenciar aulas</h1>
+          <p>
             {course?.title ?? 'Curso'} · {lessons.length}{' '}
             {lessons.length === 1 ? 'aula cadastrada' : 'aulas cadastradas'}
           </p>
         </div>
-        <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />}>
+        <Button onClick={openCreate} leftIcon={<Plus className="icon" />}>
           Nova aula
         </Button>
       </div>
 
       {(error || actionError) && (
-        <div
-          role="alert"
-          className="border-error/30 rounded-md border bg-error-light p-4 text-sm text-error-text"
-        >
+        <p className="field-error mb-4" role="alert">
           {actionError || 'Não foi possível carregar as aulas.'}
-        </div>
+        </p>
       )}
 
-      <Card padding="none">
-        <CardContent className="p-0">
-          {lessons.length === 0 ? (
-            <div className="px-6 py-16 text-center">
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-xl bg-bg-tertiary text-text-primary">
-                <Video className="h-6 w-6" />
-              </span>
-              <h2 className="mt-4 font-bold text-text-primary">Seu curso ainda não tem aulas</h2>
-              <p className="mx-auto mb-5 mt-1.5 max-w-md text-sm text-text-muted">
-                Adicione o primeiro vídeo. Depois você poderá editar, excluir e organizar a
-                sequência.
-              </p>
-              <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />}>
-                Adicionar primeira aula
-              </Button>
-            </div>
-          ) : (
-            <>
-              <div className="hidden grid-cols-[minmax(0,1fr)_120px_100px_150px] items-center gap-3 border-b border-border bg-bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-text-muted md:grid">
-                <span>Aula</span>
-                <span>Duração</span>
-                <span>Posição</span>
-                <span className="text-right">Ações</span>
-              </div>
-
-              <ol>
+      {lessons.length === 0 ? (
+        <div className="card empty">
+          <span className="stat-icon">
+            <Video className="icon" />
+          </span>
+          <h3>Seu curso ainda não tem aulas</h3>
+          <p>Adicione o primeiro vídeo e organize a sequência do curso.</p>
+          <Button onClick={openCreate} leftIcon={<Plus className="icon" />}>
+            Adicionar primeira aula
+          </Button>
+        </div>
+      ) : (
+        <div className="card table-card">
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Aula</th>
+                  <th>Duração</th>
+                  <th>Posição</th>
+                  <th style={{ textAlign: 'right' }}>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
                 {lessons.map((lesson, index) => (
-                  <li
-                    key={lesson.id}
-                    className={clsx(
-                      'grid grid-cols-1 items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0',
-                      'md:grid-cols-[minmax(0,1fr)_120px_100px_150px] md:px-5',
-                      'hover:bg-bg-primary/60 transition-colors'
-                    )}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-bg-tertiary text-sm font-bold text-text-primary">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-text-primary">
-                          {lesson.title}
-                        </p>
-                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-text-muted md:hidden">
-                          <Clock className="h-3.5 w-3.5" />
-                          {formatDuration(lesson.durationSeconds ?? 0)}
-                        </p>
+                  <tr key={lesson.id}>
+                    <td>
+                      <div className="table-course">
+                        <span
+                          className="mini-cover"
+                          style={{ '--cover': '#171717' } as React.CSSProperties}
+                        >
+                          <Video className="icon" />
+                        </span>
+                        <strong>{lesson.title}</strong>
                       </div>
-                    </div>
-
-                    <div className="hidden items-center gap-1.5 text-xs text-text-muted md:flex">
-                      <Clock className="h-3.5 w-3.5" />
-                      {formatDuration(lesson.durationSeconds ?? 0)}
-                    </div>
-
-                    <div className="hidden text-xs text-text-muted md:block">
-                      {lesson.orderIndex + 1}ª posição
-                    </div>
-
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => moveLesson(index, -1)}
-                        disabled={index === 0 || reorderLessons.isPending}
-                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
-                        aria-label={`Mover ${lesson.title} para cima`}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveLesson(index, 1)}
-                        disabled={index === lessons.length - 1 || reorderLessons.isPending}
-                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-30"
-                        aria-label={`Mover ${lesson.title} para baixo`}
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingLesson(lesson);
-                          setShowForm(true);
-                        }}
-                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-bg-tertiary hover:text-text-primary"
-                        aria-label={`Editar ${lesson.title}`}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingLesson(lesson)}
-                        className="grid h-8 w-8 place-items-center rounded-md border border-border text-text-muted transition-colors hover:bg-error-light hover:text-error-text"
-                        aria-label={`Excluir ${lesson.title}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </li>
+                    </td>
+                    <td>{formatDuration(lesson.durationSeconds ?? 0)}</td>
+                    <td>{lesson.orderIndex + 1}ª posição</td>
+                    <td>
+                      <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          onClick={() => moveLesson(index, -1)}
+                          disabled={index === 0 || reorderLessons.isPending}
+                          className="icon-button"
+                          aria-label={`Mover ${lesson.title} para cima`}
+                        >
+                          <ArrowUp className="icon" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveLesson(index, 1)}
+                          disabled={index === lessons.length - 1 || reorderLessons.isPending}
+                          className="icon-button"
+                          aria-label={`Mover ${lesson.title} para baixo`}
+                        >
+                          <ArrowDown className="icon" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingLesson(lesson);
+                            setShowForm(true);
+                          }}
+                          className="icon-button"
+                          aria-label={`Editar ${lesson.title}`}
+                        >
+                          <Edit className="icon" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingLesson(lesson)}
+                          className="icon-button"
+                          aria-label={`Excluir ${lesson.title}`}
+                        >
+                          <Trash2 className="icon" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
                 ))}
-              </ol>
-
-              <div className="flex items-center justify-between gap-3 border-t border-border bg-bg-primary px-5 py-3 text-[11px] text-text-muted">
-                <span>
-                  {lessons.length} {lessons.length === 1 ? 'aula' : 'aulas'} no curso
-                </span>
-                <span>Use as setas para reordenar</span>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+              </tbody>
+            </table>
+          </div>
+          <div className="table-footer">
+            <span>
+              {lessons.length} {lessons.length === 1 ? 'aula' : 'aulas'} no curso
+            </span>
+            <small>Use as setas para reordenar</small>
+          </div>
+        </div>
+      )}
 
       <Modal
         isOpen={showForm}
@@ -245,11 +217,11 @@ export const LessonsManagerPage = () => {
         title="Excluir aula"
         size="sm"
       >
-        <p className="mb-5 text-sm text-text-secondary">
-          Excluir <strong className="text-text-primary">{deletingLesson?.title}</strong>? O vídeo
-          armazenado também será removido e esta ação não pode ser desfeita.
+        <p className="!mb-5">
+          Excluir <strong>{deletingLesson?.title}</strong>? O vídeo armazenado também será removido
+          e esta ação não pode ser desfeita.
         </p>
-        <div className="flex justify-end gap-2">
+        <div className="modal-actions">
           <Button variant="secondary" onClick={() => setDeletingLesson(null)}>
             Cancelar
           </Button>

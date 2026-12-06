@@ -8,6 +8,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider } from './components/ui/Toast';
 import './styles/globals.css';
+import './styles/reference.css';
 
 // Query Client configuration
 const queryClient = new QueryClient({
